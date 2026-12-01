@@ -6,17 +6,18 @@ Plano de implementação e referência da demonstração com dados fictícios. R
 
 Em **Conversas › Todas as Conversas**, o atendente acessa a caixa de entrada, as filas de conversas abertas, próprias ou sem atribuição e as opções de Kanban, Orçamentos e Agendamentos. A conversa concentra o atendimento e o envio de orçamento. A IA pode responder e agendar conforme a configuração. A equipe envia orçamentos de serviço. A cotação de pneus pela IA depende de estoque integrado.
 
-O **Kanban** indica onde cada oportunidade está. No funil consultado, as etapas eram **Mensagem Inicial**, **Envio de Orçamento**, **Follow Up**, **Recuperação**, **Negociação**, **Agendamento Realizado** e **Cliente Fechado**. A interface oferece visões Kanban e Lista e permite acessar diferentes funis. As regras precisam considerar os IDs e a configuração de cada funil. O título da coluna serve para orientação. A conversa, o agendamento ou o registro do serviço confirma o que aconteceu.
+O **Kanban** mostra onde cada oportunidade está. A IA movimenta os cards automaticamente. No funil consultado, as etapas eram **Mensagem Inicial**, **Envio de Orçamento**, **Follow Up**, **Recuperação**, **Negociação**, **Agendamento Realizado** e **Cliente Fechado**. A nota usa evidências da conversa, da agenda e do registro do serviço. A movimentação e a permanência dos cards ficam fora do cálculo.
 
-**Prioridades** reúne as obrigações que pedem ação. A tela permite alternar **Equipe** e **Minhas**, filtrar por **Atendimento**, **Pátio** e **Pós-venda** e identificar itens atrasados ou sem responsável. Na revisão foi possível visualizar, por exemplo, preparação de proposta e orçamento pendente para revisão. Uma pendência de orçamento pode estar visível tanto no Kanban quanto em Prioridades. O dado para a nota precisa representar uma só obrigação comercial, com o mesmo identificador nas duas origens.
+**Prioridades** reúne as obrigações que pedem ação. A tela permite alternar **Equipe** e **Minhas**, filtrar por **Atendimento**, **Pátio** e **Pós-venda** e identificar itens atrasados ou sem responsável. Uma proposta visível no Kanban e em Prioridades gera, quando exige ação humana, uma única obrigação comercial. O **pós-venda automático** tem peso zero. Quando houver atraso, o alerta encaminha a conferência da automação à Engrena.
 
 ## 2. Abas da demonstração
 
 | Área | Conteúdo e uso |
 | --- | --- |
 | Visão geral | Saúde operacional média, distribuição, cobertura por oficina ao detalhar, satisfação, risco e ações prioritárias da carteira. |
-| Operação › Conversas | Indicadores e histórico da oficina, origem dos contatos, ligações e respostas úteis no prazo. |
-| Operação › Kanban | Distribuição por etapa no fim da semana e oportunidades cuja etapa foi confirmada. A quantidade de cards é informativa. |
+| Operação › Nota de saúde | Histórico, contribuição por bloco, base, meta, perda por critério e ação para a maior perda. Mostra o motivo quando falta base. |
+| Operação › Conversas | Origem dos contatos, ligações, primeiras respostas humanas e transferências da IA assumidas no prazo. |
+| Operação › Kanban | Distribuição por etapa no fim da semana, como referência do fluxo movimentado pela IA. |
 | Operação › Prioridades | Pendências por área, sinais para Customer Success e registro de intervenções com responsável, prazo e evidência. |
 | Operação › Agenda e pátio | Agendamentos, contatos da semana que agendaram, presença, falta, reagendamento e desfechos pendentes. |
 | Operação › Resultados | Orçamentos enviados, serviços com fechamento documentado, valor registrado, pós-venda em atraso e satisfação. |
@@ -27,30 +28,36 @@ Na versão com dados reais, cada pendência deve mostrar prazo, responsável, á
 
 ## 3. Saúde operacional de 0 a 100
 
-| Chave e indicador | Peso | Meta inicial | Casos elegíveis | Execuções válidas |
-| --- | ---: | ---: | --- | --- |
-| `response` Resposta útil no prazo | 25 | 80% | Obrigações de resposta com vencimento no período. A primeira resposta e uma transferência que exige atuação humana são obrigações distintas. | Primeira resposta que atende à necessidade ou encaminha de forma útil, até o prazo do ator responsável. Uma saudação automática isolada não satisfaz o critério. |
-| `priorities` Prioridades no prazo | 30 | 85% | Ações comerciais únicas devidas no período, como proposta, follow-up, recuperação ou retorno de negociação. | Conclusões com evidência até o vencimento. A evidência precisa fechar a obrigação aberta, inclusive se a ação também estiver no Kanban. |
-| `kanban` Kanban atualizado | 20 | 90% | Oportunidades distintas que exigiram conferência após uma mudança material no período. | Etapa no corte coerente com o último fato verificado. Um card que está na etapa certa sem movimentação adicional pode cumprir a regra. |
-| `patio` Agenda e pátio atualizados | 15 | 90% | Desfechos de agendamentos devidos no período. | Presença, falta ou reagendamento registrados até o prazo operacional. |
-| `closure` Fechamentos documentados | 10 | 90% | Serviços confirmados como executados no período, identificáveis em fonte operacional independente. | Registro completo até o corte da semana, com vínculo à oportunidade, data, serviço e valor. |
+| Bloco | Critério no modelo | Peso | Meta inicial | Denominador e evidência para pontuar |
+| --- | --- | ---: | ---: | --- |
+| Conversas · 30 | `firstReply` Primeira resposta humana | 18 | 85% | Conversas que exigem resposta humana desde a entrada. Conta a primeira resposta útil em até 15 minutos úteis. |
+| Conversas · 30 | `handoff` Transferências da IA assumidas | 12 | 90% | Transferências em que a IA pede ação da equipe. Conta resposta humana útil em até 15 minutos úteis da transferência. Apenas atribuir o caso a alguém deixa a ação pendente. |
+| Prioridades comerciais · 35 | `quoteSent` Orçamentos enviados | 12 | 90% | Propostas prontas para envio manual com prazo no período. Conta o envio identificado na conversa no prazo, com referência à proposta. |
+| Prioridades comerciais · 35 | `followUp` Retornos de orçamento | 10 | 85% | Retornos humanos com prazo após orçamento enviado. Conta o retorno útil registrado na conversa até a data combinada. |
+| Prioridades comerciais · 35 | `recovery` Recuperação de oportunidades | 7 | 80% | Tarefas de recuperação atribuíveis à equipe e devidas no período. Conta tentativa prevista e registrada até o vencimento. |
+| Prioridades comerciais · 35 | `negotiation` Retornos de negociação | 6 | 85% | Compromissos de negociação que exigem ação humana e têm prazo. Conta a ação cumprida ou renegociada com o cliente até o prazo original. |
+| Agenda e pátio · 20 | `attendance` Presença ou falta registrada | 11 | 95% | Visitas previstas que chegaram ao horário marcado e pedem baixa humana. Conta presença ou falta registrada até o fim do dia útil da visita. |
+| Agenda e pátio · 20 | `reschedule` Reagendamentos confirmados | 9 | 90% | Reagendamentos que cabem à equipe e têm prazo acordado. Conta nova data confirmada e registrada nesse prazo. |
+| Serviços concluídos · 15 | `serviceRecord` Serviços executados lançados | 9 | 90% | Serviços cuja execução foi confirmada por fonte independente. Conta lançamento até o fim do dia útil seguinte à execução. |
+| Serviços concluídos · 15 | `serviceValue` Lançamentos com serviço e valor | 6 | 90% | Mesma base de serviços executados. O lançamento ganha pontos adicionais quando também tem serviço, valor e vínculo com a fonte até o mesmo prazo. O numerador é um subconjunto dos lançados no prazo. |
 
-O atendimento entra em um único indicador de resposta útil e no prazo. A antiga contagem de ações foi substituída por coerência do Kanban. Acompanhamento de orçamento foi ampliado para todas as ações comerciais devidas. Pós-venda automatizado gera sinal próprio para investigação, assim como falhas técnicas. Satisfação de 1 a 5, risco de cancelamento, volume de anúncios e valor registrado aparecem como sinais independentes da nota.
+O indicador mede trabalho que depende da equipe. Respostas e cotações de pneus resolvidas integralmente pela IA, agendamentos automáticos, entregas automáticas e movimentações do Kanban ficam fora da pontuação. Uma transferência da IA pode criar uma obrigação humana a partir do momento em que a equipe recebe o caso. Satisfação de 1 a 5, risco de cancelamento, falhas técnicas, volume de anúncios e valor registrado são acompanhados separadamente.
 
 ### Fórmula e qualidade da base
 
 - Com fonte íntegra e ao menos cinco casos elegíveis, `taxa_pct = 100 × executados ÷ elegíveis`. A contribuição é `peso × min(taxa_pct ÷ meta_pct, 1)`.
-- Fonte indisponível ou amostra de um a quatro casos mantém o peso aplicável, exclui o indicador da soma de pesos válidos e reduz a cobertura. Zero oportunidades **comprovadas** ou recurso confirmado fora do escopo exclui o peso aplicável. No contrato da demo, `count` com `0/0` representa zero oportunidades; a integração real deve registrar o motivo da não aplicação separadamente.
-- `cobertura_pct = 100 × soma dos pesos válidos ÷ soma dos pesos aplicáveis`. Base sem peso aplicável tem cobertura de 0% na demo. A nota exige cobertura mínima de 70%, resposta válida e prioridades comerciais válidas quando aplicáveis. Assessoria sem ChatEngrena aparece como **Não se aplica**.
+- Fonte indisponível ou amostra de um a quatro casos mantém o peso aplicável, exclui o critério da soma de pesos válidos e reduz a cobertura. Zero oportunidades **comprovadas** ou recurso confirmado fora do escopo exclui o peso aplicável. Na demo, `count` com `0/0` representa zero oportunidades. Na integração real, registre também o motivo de exclusão.
+- `cobertura_pct = 100 × soma dos pesos válidos ÷ soma dos pesos aplicáveis`. Base sem peso aplicável tem cobertura de 0% na demo. A nota exige cobertura mínima de 70%, pelo menos dois blocos com peso válido e pelo menos metade do peso aplicável válido em cada bloco de Conversas e Prioridades comerciais que se aplique. Assessoria sem ChatEngrena aparece como **Não se aplica**.
 - `nota = arredondar(100 × soma das contribuições ÷ soma dos pesos válidos)`. Classifique pela nota arredondada. **85 a 100** é Saudável, **60 a 84** é Atenção e **0 a 59** é Crítico. O estado **Sem base** tem nota nula. Uma nota de 0 exige base válida e zero execução nos indicadores computados.
+- `perda_do_critério = (peso − contribuição) × 100 ÷ soma dos pesos válidos`. Calcule somente quando a nota existir e o critério for válido. A soma das perdas, antes de arredondar, equivale a 100 menos a nota bruta. O painel mostra uma casa decimal por perda e destaca a maior. O teto do bloco na nota é `peso válido do bloco × 100 ÷ soma dos pesos válidos`. Com cobertura parcial esse teto pode diferir do peso original. Compare semanas considerando a cobertura e a versão do cálculo.
 
-Exemplo com todos os pesos válidos: taxas de 72%, 68%, 90%, 90% e 45% geram respectivamente 22,5, 24, 20, 15 e 5 pontos. Soma 86,5. A nota arredondada é **87 de 100**, Saudável, com 100% de cobertura. Se a única fonte ausente for Prioridades, ainda restam 70% de cobertura, mas a nota fica **Sem base** enquanto o indicador obrigatório estiver pendente.
+**Exemplo da demonstração.** A oficina Horizonte fez 12 de 26 retornos no prazo, ou 46,2%. A meta é 85% e o peso é 10. O critério gera `10 × (46,1538 ÷ 85) = 5,43` pontos. Com todos os pesos válidos, a perda é de 4,57 pontos. Os quatro blocos somam 22,44, 23,38, 17,34 e 11,21 pontos. A nota exibida é **74 de 100**. Priorize os 14 retornos fora do critério, conferindo data combinada e registro na conversa.
 
 ### Janelas e unidades
 
-- Semana e dias úteis seguem o fuso, os horários e os feriados da oficina. Os padrões propostos são 5 minutos para IA ativa e 15 minutos úteis para a equipe, contados da entrada ou da transferência conforme o responsável. Confirme essas regras com Operação antes de adotar em produção. Pendências aguardando o cliente ficam fora enquanto nenhuma ação da oficina está devida.
-- Resposta e prioridade comercial entram pela data de vencimento, inclusive quando abriram antes da semana. O desfecho entra na semana em que deveria ser registrado. O Kanban é um retrato no corte, com uma observação por oportunidade elegível. Fechamento usa a execução confirmada e o registro existente no corte. Defina com a Engrena a tolerância de registro antes da implantação.
-- Identifique cada evento de maneira idempotente por origem e ID. Para obrigações, use `(oficina, unidade, tipo, entidade, ocorrência)` ou um identificador canônico estável. Relacione IDs do card, conversa e prioridade à mesma oportunidade. Reaberturas, novas transferências e prorrogações devem preservar o histórico. Crie nova obrigação somente quando houver um novo fato que a justifique. O mesmo evento pode informar duas leituras diferentes, por exemplo, provar a conclusão da proposta e ajudar a conferir a etapa. Ele gera uma única obrigação de proposta.
+- Semana e dias úteis seguem o fuso, os horários e os feriados da oficina. O relógio de resposta humana começa na entrada ou na transferência e pausa fora do expediente configurado. Os prazos da tabela são parâmetros iniciais a confirmar antes da produção. Tarefas sem prazo conhecido ficam a verificar, sem vencimento inventado. Se a equipe aguarda o cliente, considere somente ações já devidas. Falhas da automação com impacto comprovado no acesso da equipe exigem registrar o intervalo e a cobertura afetada.
+- Use a data de vencimento da obrigação para alocar o caso na semana, inclusive se ele abriu antes. Conte atraso como falta de execução no prazo daquela semana. Um fechamento tardio resolve o estoque em aberto na data em que ocorreu. O caso original permanece fora do prazo. O Kanban usa apenas o retrato do quadro para contexto.
+- Identifique cada evento por origem e ID para processar repetições uma vez. Para obrigações use `(oficina, unidade, tipo, entidade, ocorrência)` ou um identificador estável. Uma proposta pronta para envio cria uma obrigação de envio. Depois de enviada, um retorno só vira nova obrigação quando houver ação e prazo próprios. Se o mesmo toque aparecer em Follow Up, Recuperação e Negociação, classifique pelo motivo que gerou a tarefa. Preserve o histórico de prorrogações e reaberturas.
 
 ## 4. Prioridades, intervenções e risco
 
@@ -58,12 +65,11 @@ Exemplo com todos os pesos válidos: taxas de 72%, 68%, 90%, 90% e 45% geram res
 | --- | --- | --- |
 | Intenção de cancelamento | Intenção explícita registrada | Crítica, Gestão da Engrena |
 | Falha técnica | Falha crítica aberta | Alta, Suporte e implantação |
-| Contato sem resposta | Pelo menos um contato com mais de 60 minutos úteis sem resposta | Alta, Liderança da oficina |
+| Contato sem resposta | Pelo menos uma conversa aguardando ação humana há mais de 60 minutos úteis | Alta, Liderança da oficina |
 | Insatisfação | Nota conhecida de até 3 de 5 | Alta, Customer Success |
-| Prioridade comercial vencida | Pelo menos cinco ações devidas e mais de 20% delas vencidas e ainda abertas | Média, Liderança da oficina |
-| Etapas do Kanban desatualizadas | Pelo menos cinco oportunidades, menos de 70% das etapas coerentes e sem falha crítica aberta | Média, Customer Success |
+| Prioridade comercial vencida | Base inteira conhecida, pelo menos cinco ações humanas devidas e mais de 20% delas vencidas e ainda abertas | Média, Liderança da oficina |
 | Desfecho de pátio pendente | Pelo menos um agendamento com desfecho em atraso | Média, Liderança da oficina |
-| Pós-venda vencido | Pelo menos um envio previsto em atraso | Média, Customer Success |
+| Pós-venda automático a verificar | Pelo menos um envio automático previsto em atraso. Peso zero na nota. | Média, Suporte e implantação |
 
 A demonstração consolida um alerta por oficina, tipo e semana. O registro da intervenção guarda problema, fonte, causa, ação, responsável e prazo. A conclusão requer evidência. A pendência de origem só fica **Normalizado** se a base confirmar a normalização. Quando faltar evidência, fica **A verificar**. Um alerta pode continuar ativo após a conclusão de uma intervenção. Na produção, preserve a ocorrência e a trilha de auditoria entre semanas, inclusive reaberturas. Mostre casos de atendimento individual só para perfis autorizados.
 
@@ -74,8 +80,8 @@ Em ordem, sem registro semanal o risco fica **Em avaliação**. Intenção de ca
 | Dados de exemplo | Campos e interpretação |
 | --- | --- |
 | Oficina | `id`, `name`, `initials`, `plan`, `since`, `monthly`, `phase`, `owner`, `next`. `monthly` é a mensalidade fictícia em reais. |
-| Medição semanal | `measures.{response,priorities,kanban,patio,closure}`. Cada entrada usa `{state, done, total}`. `count` é medição conhecida. `missing` desabilita a contribuição. |
-| Estoques no corte | `stageCounts` segue a ordem de `stages`. `overdue` é o total de contatos acima de 60 minutos úteis. `openPriorities` é o subconjunto vencido e aberto da coorte de prioridades devidas na semana. `patioLate` e `aftercareLate` são pendências. `null` indica indisponível. |
+| Medição semanal | `measures` contém as dez chaves da seção 3. Cada entrada usa `{state, done, total}`. `count` é medição conhecida. `missing` desabilita a contribuição. `groups` reúne os critérios nos blocos. |
+| Estoques no corte | `stageCounts` segue a ordem de `stages`. `overdue` conta contatos aguardando ação humana acima de 60 minutos úteis. `openPriorities` é o subconjunto vencido e aberto das ações comerciais humanas devidas na semana. `patioLate` conta desfechos pendentes de registro pela equipe. `aftercareLate` conta envios automáticos pendentes de conferência. `null` indica indisponível. |
 | Volumes de contexto | `channels` é `[Google, Meta, outros e origem desconhecida]`, `calls` é `[recebidas, atendidas, efetuadas]`, mais `speedAvg`, `quotes`, `booked`, `linkedBookings`, `value`. Valores não observados usam `null` quando aplicável. |
 | Sinais de relacionamento | `scoreFeedback` de 1 a 5 ou `null`, `feedbackNote`, `ownerSignal`, `criticalFailure`, `cancel` e `lastNote`. |
 | Intervenção | `id`, `client`, `alert`, `date`, `due`, `closed`, `diagnosis`, `source`, `reason`, `text`, `role`, `status`, `evidence`. Na edição da demo, criação e fechamento usam o fim da última semana fictícia. |
@@ -84,37 +90,39 @@ Em ordem, sem registro semanal o risco fica **Em avaliação**. Intenção de ca
 - A demanda soma as categorias de origem. Uma atribuição ausente fica em categoria própria na produção. Ligações não atendidas = recebidas menos atendidas, no mesmo universo. Ligações feitas são independentes. O percentual de contatos da semana que agendaram usa contatos distintos com vínculo a um agendamento divididos pelos contatos da mesma coorte. Agendamentos criados podem decorrer de contatos anteriores. Fixe uma data de corte para maturação dessa comparação.
 - Valor registrado depende de confirmação no registro do serviço. Para atribuir uma venda ao Google ou à Meta, confirme a identidade e o vínculo entre origem, contato e serviço. Preserve origem desconhecida. Informe separadamente orçamento enviado, serviço concluído e pagamento confirmado.
 - No relatório, ações registradas e concluídas são contadas por suas datas dentro da semana. As pendentes estavam abertas no corte. Sinais frequentes são agrupados por tipo. As próximas prioridades usam as três primeiras ocorrências ativas da fila. **Baixar resumo** gera texto até o recorte selecionado.
-- A demo usa quatro semanas fictícias de outubro e novembro de 2026. Editar a última semana muda as métricas e os sinais no navegador. Volumes auxiliares e semanas anteriores permanecem conforme a base fictícia. O armazenamento `engrena-customer-success-demo-v2` carrega intervenções da v1 se disponíveis e recalcula os indicadores com o modelo novo. As edições de métricas e os alertas calculados da v1 não são migrados, pois usam outra estrutura.
+- A demo usa quatro semanas fictícias de outubro e novembro de 2026. Editar a última semana muda as métricas e os sinais no navegador. Volumes auxiliares e semanas anteriores permanecem conforme a base fictícia. O armazenamento `engrena-customer-success-demo-v3` recupera intervenções da versão anterior disponível. As simulações antigas e os alertas derivados são reiniciados porque usavam outra estrutura de critérios.
 
 ## 6. Fontes e validação para produção
 
 | Fonte a confirmar com a Engrena | Contrato mínimo e validação |
 | --- | --- |
 | Cliente e contrato | Oficina, unidade, contrato vigente, plano, recursos, fuso, agenda útil, início e fim e mensalidade em centavos. |
-| Conversas e telefonia | IDs de conversa, oportunidade, entrada, autor humano ou IA, transferência, resposta, horário e status. Valide como reconhecer resposta útil. Na telefonia, use ID e direção da chamada, horários e estado final. |
-| Kanban | IDs e configuração de funil e etapas por oficina, ID da oportunidade, histórico de card com instante e referência à evidência. Parta de mapa de etapas versionado por funil. Se só houver retrato atual, inicie a coleta a partir dessa disponibilidade. |
-| Prioridades e orçamentos | Área, tipo, chave da obrigação, oportunidade e conversa, abertura, vencimento, conclusão, responsável e evidência. Reaproveite o ID da prioridade ou derive uma chave canônica documentada quando o próprio sistema gerar representações múltiplas. O envio de orçamento exige evento ou evidência na conversa. |
+| Conversas e telefonia | IDs de conversa, oportunidade, entrada, autor humano ou IA, necessidade de ação humana, transferência, resposta, horário e status. Defina e valide o que identifica resposta útil. Na telefonia, use ID e direção da chamada, horários e estado final. |
+| Kanban | IDs e configuração de funil e etapas por oficina, ID da oportunidade e retrato do quadro. Use para dar contexto à jornada. O histórico de movimentação não entra no cálculo. |
+| Prioridades e orçamentos | Área, tipo, chave da obrigação, oportunidade e conversa, abertura, vencimento, conclusão, responsável, tipo de executor e evidência. Reaproveite o ID da prioridade ou derive uma chave canônica documentada para representações múltiplas. O envio de orçamento exige evento ou evidência na conversa. |
 | Agenda e serviço | ID do agendamento, oportunidade, criação, data marcada, alterações e desfecho com horário. Para fechamento, fonte independente de execução, registro de serviço, valor, moeda e instante do lançamento. Usar somente ordens preenchidas como base mascara serviços executados sem registro. |
 | Pós-venda e satisfação | Agendamento do envio, elegibilidade, ID da automação, tentativa e retorno do provedor. Separe envio aceito de entrega confirmada. Satisfação precisa de nota, data e motivo. Incidentes e intenções de cancelar têm origem e responsável. |
 
 1. Reproduza a demonstração e verifique a paridade das fórmulas. Em seguida, confirme APIs, eventos, exportações e permissões. A inspeção de interface confirmou o fluxo. A disponibilidade de histórico, timestamps, identificação de resposta útil e confirmação de desfecho permanece por verificar.
 2. Persista eventos e resumos versionados por `(oficina, unidade, semana, versão_da_regra)`. Registre instante do fato, instante de ingestão, deduplicação e estado de cobertura por fonte. Um feed incompleto deve reduzir cobertura. Correções tardias exigem revisão versionada do recorte.
-3. Priorize Conversas, Prioridades e Kanban para validar os três maiores pesos. Em seguida, complete Agenda e Pátio, Fechamentos e Pós-venda. Compare cada agregado com casos reais autorizados. Para cada lacuna, escolha coleta manual auditável ou **Sem base** até que a fonte esteja comprovada.
+3. Priorize Conversas e Prioridades comerciais, que somam 65 pontos de peso. Em seguida, valide Agenda e Pátio e Serviços concluídos. Compare os indicadores com casos reais autorizados. Para cada lacuna, use coleta manual auditável ou **Sem base** até confirmar a fonte. Em paralelo, confira o pós-venda com os logs da automação.
 4. Libere a versão real em acesso interno. Aplique autorização por oficina, unidade e perfil, mínimo necessário nos relatórios, trilha de auditoria e controle de concorrência na atualização de ações. Mantenha conversas e credenciais fora de logs, exportações públicas e do código da demo.
-5. Calibre pesos, metas, prazos e gatilhos após o primeiro ciclo com dados reais. Antes de adotar o novo fluxo na rotina, alinhe o guia operacional aos sinais de ações comerciais e coerência do Kanban. Preserve a distinção entre satisfação de 1 a 5 e nota operacional de 0 a 100.
+5. Calibre pesos, metas, prazos e gatilhos após o primeiro ciclo com dados reais. Alinhe o guia operacional à revisão das ações humanas. Use uma amostra de cada tipo de obrigação para validar elegibilidade, prazo, evidência e função responsável. Preserve a distinção entre satisfação de 1 a 5 e nota operacional de 0 a 100.
 
 ## 7. Reproduzir e testar
 
 Abra a [demonstração pública](https://cristianlf23.github.io/engrena-customer-success-demo/) ou baixe o [HTML autônomo](engrena/customer-success/output/dashboard/Dashboard%20Customer%20Success%20Engrena.html). O modelo vive em [`model.js`](engrena/customer-success/source/dashboard/model.js) e a interface em [`app.js`](engrena/customer-success/source/dashboard/app.js). Na raiz do repositório, execute `node engrena/customer-success/source/dashboard/build.cjs` para regenerar o HTML.
 
-Na semana fictícia de 16 a 22 de novembro, as notas são Atlas 100, Horizonte 78, Impulso 43, Rota 100 e Circuito 99. Ponto e Eixo ficam **Sem base**. Nexo fica **Não se aplica**. A média é **84**, com 5 oficinas pontuadas, 3 saudáveis, 11 alertas ativos, 7 respostas de satisfação e R$ 5.950 em mensalidades de risco alto.
+Na semana fictícia de 16 a 22 de novembro, as notas são Atlas 99, Horizonte 74, Impulso 39, Rota 96 e Circuito 96. Ponto e Eixo ficam **Sem base**. Nexo fica **Não se aplica**. A média é **80,8**, com 5 oficinas pontuadas, 3 saudáveis, 11 alertas ativos, 7 respostas de satisfação e R$ 5.950 em mensalidades de risco alto.
 
 | Caso de aceitação | Resultado esperado |
 | --- | --- |
 | Todos os indicadores válidos, sem execução | Nota 0, Crítico, cobertura 100%. |
 | Todas as metas atingidas nas medições válidas | Nota 100 com a cobertura correspondente, desde que cumpra a regra mínima. |
-| Prioridades indisponíveis e demais fontes válidas | Sem base, cobertura 70%. `0/0` confirmado em Prioridades permite pontuar pelas demais fontes. |
-| Apenas quatro casos de resposta | Sem base. |
+| Prioridades indisponíveis e demais fontes válidas | Sem base, cobertura 65%. `0/0` confirmado nos quatro critérios de Prioridades permite pontuar pelas demais fontes. |
+| Primeira resposta com quatro casos, transferências válidas e demais blocos completos | Sem base com cobertura total de 82%, pois apenas 12 de 30 pontos de Conversas têm base válida. |
+| Alterar passagem de card ou estado do pós-venda, com as mesmas ações humanas | A nota e a cobertura continuam iguais. O aviso de pós-venda pode mudar. |
+| Base de serviços lançados diferente da base de lançamentos completos | O formulário rejeita a edição. O numerador de completos deve ser menor ou igual ao de lançados. |
 | Duas prioridades abertas de dez devidas, depois três de dez | Com duas não há sinal de atraso comercial. Com três, sinal ativo. |
 | Fonte de uma pendência ativa fica indisponível | Alerta A verificar. Após evidência de execução ou recuperação da base, recalcule. |
 | Uma proposta aparece no card e em Prioridades | O adaptador deve gerar um único registro de obrigação. Valide com fonte real. |

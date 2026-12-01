@@ -128,14 +128,27 @@ tbody tr:hover{background:#f8fbff}
 .detail-controls,.detail-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .detail-controls{justify-content:space-between;margin-bottom:17px}
 .priority-pair{align-items:start}
+.score-breakdown{display:grid;gap:10px}
+.score-insight{padding:13px 15px;border-left:3px solid var(--blue);background:var(--blue-lite);border-radius:6px}
+.score-insight p,.score-insight ul{margin:4px 0 0;color:var(--soft)}
+.score-insight ul{padding-inline-start:22px}
+.score-group{border:1px solid var(--edge);border-radius:8px}
+.score-group summary{cursor:pointer;min-height:44px;padding:11px 14px;line-height:1.5}
+.score-group summary>span{display:block;margin-left:17px;color:var(--blue-deep)}
+.score-group small{display:block;color:var(--soft);font-size:12px}
+.score-criterion{padding:12px 14px;border-top:1px solid var(--edge)}
+.score-criterion header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 18px}
+.score-criterion h3{font-size:15px;margin:0}
+.score-criterion p{margin:7px 0 0;color:var(--soft);font-size:13px;max-width:86ch}
+.edit-group{min-width:0;border:1px solid var(--edge);border-radius:8px;padding:8px 10px 10px}
+.edit-group legend{padding:0 5px;font-weight:700}
+.edit-group .edit-row{margin-bottom:8px}
+.edit-group .edit-row:last-child{margin-bottom:0;border-bottom:0;padding-bottom:0}
 .detail-tabs button{min-height:42px;padding:7px 12px;background:var(--white);border:1px solid var(--edge);border-radius:7px;color:var(--ink);font-size:13px;font-weight:650}
 .detail-tabs button:hover,.detail-tabs button[aria-pressed=true]{background:var(--blue-lite);border-color:var(--blue);color:var(--blue-deep)}
 .detail-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .detail-top h1{font-size:clamp(29px,3.1vw,42px)}
 .detail-top .tag{margin-top:3px}
-.metrics-table td:first-child{min-width:200px}
-.metrics-table td:first-child strong{display:block}
-.metrics-table td:first-child small{max-width:42ch}
 .summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:11px}
 .summary-metrics div{border-top:1px solid var(--edge);padding-top:8px}
 .summary-metrics dt{color:var(--soft);font-size:12px}

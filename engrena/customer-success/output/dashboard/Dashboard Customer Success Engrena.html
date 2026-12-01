@@ -134,14 +134,27 @@ tbody tr:hover{background:#f8fbff}
 .detail-controls,.detail-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .detail-controls{justify-content:space-between;margin-bottom:17px}
 .priority-pair{align-items:start}
+.score-breakdown{display:grid;gap:10px}
+.score-insight{padding:13px 15px;border-left:3px solid var(--blue);background:var(--blue-lite);border-radius:6px}
+.score-insight p,.score-insight ul{margin:4px 0 0;color:var(--soft)}
+.score-insight ul{padding-inline-start:22px}
+.score-group{border:1px solid var(--edge);border-radius:8px}
+.score-group summary{cursor:pointer;min-height:44px;padding:11px 14px;line-height:1.5}
+.score-group summary>span{display:block;margin-left:17px;color:var(--blue-deep)}
+.score-group small{display:block;color:var(--soft);font-size:12px}
+.score-criterion{padding:12px 14px;border-top:1px solid var(--edge)}
+.score-criterion header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 18px}
+.score-criterion h3{font-size:15px;margin:0}
+.score-criterion p{margin:7px 0 0;color:var(--soft);font-size:13px;max-width:86ch}
+.edit-group{min-width:0;border:1px solid var(--edge);border-radius:8px;padding:8px 10px 10px}
+.edit-group legend{padding:0 5px;font-weight:700}
+.edit-group .edit-row{margin-bottom:8px}
+.edit-group .edit-row:last-child{margin-bottom:0;border-bottom:0;padding-bottom:0}
 .detail-tabs button{min-height:42px;padding:7px 12px;background:var(--white);border:1px solid var(--edge);border-radius:7px;color:var(--ink);font-size:13px;font-weight:650}
 .detail-tabs button:hover,.detail-tabs button[aria-pressed=true]{background:var(--blue-lite);border-color:var(--blue);color:var(--blue-deep)}
 .detail-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .detail-top h1{font-size:clamp(29px,3.1vw,42px)}
 .detail-top .tag{margin-top:3px}
-.metrics-table td:first-child{min-width:200px}
-.metrics-table td:first-child strong{display:block}
-.metrics-table td:first-child small{max-width:42ch}
 .summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:11px}
 .summary-metrics div{border-top:1px solid var(--edge);padding-top:8px}
 .summary-metrics dt{color:var(--soft);font-size:12px}
@@ -213,13 +226,27 @@ dialog::backdrop{background:#10264190}
   const asOf = weeks[latest][1];
   const stages = ['Mensagem Inicial', 'Envio de Orçamento', 'Follow Up', 'Recuperação', 'Negociação', 'Agendamento Realizado', 'Cliente Fechado'];
   const areas = ['Atendimento', 'Pátio', 'Pós-venda', 'Customer Success'];
-  const metrics = [
-    { key: 'response', name: 'Resposta útil no prazo', weight: 25, goal: 80, meaning: 'Conversas ou transferências com resposta útil no prazo, entre as respostas devidas.' },
-    { key: 'priorities', name: 'Prioridades no prazo', weight: 30, goal: 85, meaning: 'Ações comerciais únicas concluídas até o vencimento, entre as devidas na semana.' },
-    { key: 'kanban', name: 'Kanban atualizado', weight: 20, goal: 90, meaning: 'Oportunidades com etapa coerente com o fato ocorrido, entre as oportunidades que exigiam revisão.' },
-    { key: 'patio', name: 'Agenda e pátio atualizados', weight: 15, goal: 90, meaning: 'Agendamentos com presença, falta ou reagendamento registrado, entre os desfechos devidos.' },
-    { key: 'closure', name: 'Fechamentos documentados', weight: 10, goal: 90, meaning: 'Serviços confirmados como concluídos com registro completo, incluindo valor.' },
-  ];
+  const groups = [
+    { key: 'response', name: 'Conversas', metrics: [
+      { key: 'firstReply', name: 'Primeira resposta humana', weight: 18, goal: 85, cases: 'Conversas que chegam e pedem atendimento humano desde o início.', success: 'Primeira resposta útil em até 15 minutos úteis.', action: 'Abra as conversas sem resposta e reveja a distribuição da fila por turno.' },
+      { key: 'handoff', name: 'Transferências da IA assumidas', weight: 12, goal: 90, cases: 'Transferências da IA que pedem atuação da equipe.', success: 'O atendente dá uma resposta útil em até 15 minutos úteis após a transferência.', action: 'Confira as transferências e combine quem assume cada fila.' },
+    ] },
+    { key: 'priorities', name: 'Prioridades comerciais', metrics: [
+      { key: 'quoteSent', name: 'Orçamentos enviados', weight: 12, goal: 90, cases: 'Propostas prontas para envio manual com vencimento na semana.', success: 'O orçamento é enviado na conversa até o vencimento da tarefa.', action: 'Confira as propostas pendentes em Prioridades e o envio em cada conversa.' },
+      { key: 'followUp', name: 'Retornos de orçamento', weight: 10, goal: 85, cases: 'Retornos humanos devidos após o orçamento enviado.', success: 'O retorno combinado é feito até o vencimento, com registro na conversa.', action: 'Abra as prioridades de Atendimento e revise os retornos vencidos nas conversas.' },
+      { key: 'recovery', name: 'Recuperação de oportunidades', weight: 7, goal: 80, cases: 'Oportunidades com tarefa humana de recuperação vencendo no período.', success: 'A tentativa prevista é registrada até o vencimento da tarefa.', action: 'Confira quem assumiu cada oportunidade em recuperação e qual ação ficou aberta.' },
+      { key: 'negotiation', name: 'Retornos de negociação', weight: 6, goal: 85, cases: 'Compromissos de negociação com ação humana e data combinada.', success: 'O combinado é cumprido ou renegociado com o cliente até a data original.', action: 'Abra as negociações prioritárias e confirme o responsável e a próxima data.' },
+    ] },
+    { key: 'patio', name: 'Agenda e pátio', metrics: [
+      { key: 'attendance', name: 'Presença ou falta registrada', weight: 11, goal: 95, cases: 'Visitas previstas que chegaram ao horário marcado e exigem baixa humana.', success: 'A equipe registra se o cliente compareceu ou faltou até o fim do dia útil da visita.', action: 'Confronte a agenda do dia com o registro de recepção do pátio e preencha os desfechos.' },
+      { key: 'reschedule', name: 'Reagendamentos confirmados', weight: 9, goal: 90, cases: 'Reagendamentos que pedem ação humana com prazo acordado.', success: 'A nova data é confirmada com o cliente e registrada até esse prazo.', action: 'Confira os casos sinalizados no Pátio e quem precisa confirmar a nova data.' },
+    ] },
+    { key: 'closure', name: 'Serviços concluídos', metrics: [
+      { key: 'serviceRecord', name: 'Serviços executados lançados', weight: 9, goal: 90, cases: 'Serviços executados que a oficina deve lançar e cuja existência foi confirmada por outra fonte.', success: 'O serviço é lançado até o fim do dia útil seguinte à execução.', action: 'Compare os serviços confirmados no pátio ou na ordem de serviço com os lançamentos.' },
+      { key: 'serviceValue', name: 'Lançamentos com serviço e valor', weight: 6, goal: 90, cases: 'A mesma lista de serviços cuja execução foi confirmada. Cada registro completo pode ganhar estes pontos adicionais.', success: 'O lançamento tem serviço, valor e vínculo com o registro de origem até o mesmo prazo.', action: 'Compare a lista de serviços executados com os lançamentos e confira valor e vínculo nos incompletos.' },
+    ] },
+  ].map(group => ({ ...group, weight: group.metrics.reduce((sum, metric) => sum + metric.weight, 0) }));
+  const metrics = groups.flatMap(group => group.metrics);
   const clients = [
     { id: 'c1', name: 'Oficina Modelo Atlas', initials: 'AT', plan: 'Pacote completo', since: '2026-07-13', monthly: 3900, phase: 'Acompanhamento', owner: 'Coordenação da oficina', next: 'Revisar resultados com a direção' },
     { id: 'c2', name: 'Autocenter Modelo Horizonte', initials: 'HO', plan: 'Pacote completo', since: '2026-08-10', monthly: 3600, phase: 'Acompanhamento', owner: 'Liderança do atendimento', next: 'Revisar os retornos de orçamento' },
@@ -232,18 +259,23 @@ dialog::backdrop{background:#10264190}
   ];
 
   function sample(rates, volume, options = {}) {
-    // Os cenários anteriores fornecem apenas proporções fictícias para a nova coorte.
-    const stageRates = [rates[0] == null ? null : rates[1], rates[2], rates[0], rates[3], rates[4]];
-    const base = [volume, Math.round(volume * .58), volume, Math.round(volume * .4), Math.round(volume * .32)];
+    const proportions = [.78, .22, .50, .40, .23, .18, .31, .18, .34];
+    const offsets = [7, -7, 14, -10, 3, -5, 9, -4, 4, 12];
+    const fixtureRates = [rates[1], rates[1], rates[2], rates[2], rates[0] == null ? null : rates[2], rates[2], rates[3], rates[3], rates[4], rates[4]];
+    if (options.failure) fixtureRates.fill(null, 0, 2);
+    const measures = {};
+    for (const [index, metric] of metrics.entries()) {
+      const rate = fixtureRates[index];
+      const total = metric.key === 'serviceValue' ? measures.serviceRecord.total : Math.round(volume * proportions[index]);
+      const possible = metric.key === 'serviceValue' ? measures.serviceRecord.done : total;
+      const bounded = Math.max(0, Math.min(100, (rate ?? 0) + offsets[index]));
+      measures[metric.key] = rate == null ? { state: 'missing', total: 0, done: 0 } :
+        { state: 'count', done: Math.round(possible * bounded / 100), total };
+    }
+    const work = groupCount({ measures }, 'priorities');
     const stageCounts = [.25, .19, .16, .08, .10, .12, .10].map(part => Math.round(volume * part));
     return {
-      measures: Object.fromEntries(metrics.map(({ key }, index) => {
-        const total = base[index];
-        const rate = stageRates[index];
-        const item = rate == null ? { state: 'missing', done: 0, total: 0 } :
-          { state: 'count', done: Math.round(total * rate / 100), total };
-        return [key, item];
-      })),
+      measures,
       channels: options.channels || [Math.round(volume * .45), Math.round(volume * .37), volume - Math.round(volume * .45) - Math.round(volume * .37)],
       calls: options.calls === undefined ? [Math.round(volume * .21), Math.round(volume * .15), Math.round(volume * .11)] : options.calls,
       speedAvg: options.speed ?? null,
@@ -257,7 +289,7 @@ dialog::backdrop{background:#10264190}
       criticalFailure: options.failure ?? false,
       cancel: options.cancel ?? false,
       overdue: options.failure ? null : options.overdue ?? 0,
-      openPriorities: stageRates[1] == null ? null : Math.max(0, base[1] - Math.round(base[1] * stageRates[1] / 100)),
+      openPriorities: work.state === 'count' ? work.total - work.done : null,
       patioLate: options.failure ? null : options.patioLate ?? 0,
       aftercareLate: options.failure ? null : options.aftercareLate ?? 0,
       stageCounts: options.failure ? null : stageCounts,
@@ -321,9 +353,8 @@ dialog::backdrop{background:#10264190}
     overdue: { area: 'Atendimento', title: 'Contato sem resposta', priority: 'Alta', metric: 'Resposta útil no prazo', owner: 'Liderança da oficina', action: 'Assumir as conversas pendentes, priorizar as mais antigas e conferir a fila.' },
     satisfaction: { area: 'Customer Success', title: 'Insatisfação', priority: 'Alta', metric: 'Satisfação', owner: 'Customer Success', action: 'Ouvir a causa, combinar uma correção e colher novo retorno da oficina.' },
     quote: { area: 'Atendimento', title: 'Prioridades comerciais vencidas', priority: 'Média', metric: 'Prioridades no prazo', owner: 'Liderança da oficina', action: 'Distribuir as tarefas atrasadas e confirmar o próximo passo em cada conversa.' },
-    adoption: { area: 'Atendimento', title: 'Etapas do Kanban desatualizadas', priority: 'Média', metric: 'Kanban atualizado', owner: 'Customer Success', action: 'Comparar os cards com as conversas e corrigir as etapas que não refletem o caso.' },
     patio: { area: 'Pátio', title: 'Desfechos do pátio pendentes', priority: 'Média', metric: 'Agenda e pátio atualizados', owner: 'Liderança da oficina', action: 'Confirmar o que aconteceu com o agendamento e registrar o desfecho.' },
-    aftercare: { area: 'Pós-venda', title: 'Pós-venda vencido', priority: 'Média', metric: 'Pós-venda', owner: 'Customer Success', action: 'Conferir a elegibilidade, o envio previsto e a origem da pendência.' },
+    aftercare: { area: 'Pós-venda', title: 'Pós-venda automático a verificar', priority: 'Média', metric: 'Automação de pós-venda', owner: 'Suporte e implantação', action: 'Conferir elegibilidade, horário programado e registro da automação. Encaminhar ao suporte quando o envio previsto não tiver ocorrido.' },
   };
   const priorities = { 'Crítica': 0, 'Alta': 1, 'Média': 2 };
   const roles = ['Customer Success', 'Gestão da Engrena', 'Tráfego pago', 'Suporte e implantação', 'Liderança da oficina', 'Atendimento da oficina'];
@@ -333,26 +364,56 @@ dialog::backdrop{background:#10264190}
     { id: 'i3', client: 'c4', alert: '', date: '2026-11-17', due: '2026-11-21', role: 'Customer Success', status: 'Resolvido', text: 'Revisar o registro de faltas e reagendamentos com a equipe.', diagnosis: 'Desfechos faltando na agenda', source: 'Amostra de agendamentos sem atualização.', reason: 'Rotina de conferência de agenda não estava definida.', evidence: 'A equipe registrou corretamente o desfecho dos casos revisados.', closed: '2026-11-21' },
   ];
 
+  function groupCount(row, key) {
+    if (!row) return null;
+    const entries = groups.find(group => group.key === key).metrics.map(metric => row.measures[metric.key]);
+    const known = entries.every(entry => entry.state === 'count');
+    const total = entries.reduce((sum, entry) => sum + entry.total, 0);
+    const done = entries.reduce((sum, entry) => sum + entry.done, 0);
+    return { state: known ? 'count' : 'missing', total, done };
+  }
+
   function score(client, row) {
     if (client.plan === 'Assessoria' || !row) {
-      return { value: null, coverage: null, label: client.plan === 'Assessoria' ? 'Não se aplica' : 'Sem base', details: [] };
+      return { value: null, coverage: null, label: client.plan === 'Assessoria' ? 'Não se aplica' : 'Sem base', groups: [], gaps: [], blockers: [] };
     }
-    const details = metrics.map(metric => {
-      const item = row.measures[metric.key];
-      const empty = item.state === 'count' && item.total === 0;
-      const valid = item.state === 'count' && item.total >= 5;
-      const rate = item.state === 'count' && item.total ? 100 * item.done / item.total : null;
-      return { ...metric, ...item, applicable: !empty, valid, rate, points: valid ? Math.min(rate / metric.goal, 1) * metric.weight : null };
+    const breakdown = groups.map(group => {
+      const criteria = group.metrics.map(metric => {
+        const item = row.measures[metric.key];
+        const empty = item.state === 'count' && item.total === 0;
+        const valid = item.state === 'count' && item.total >= 5;
+        const rate = item.state === 'count' && item.total ? 100 * item.done / item.total : null;
+        const points = valid ? Math.min(rate / metric.goal, 1) * metric.weight : null;
+        return { ...metric, ...item, applicable: !empty, valid, rate, points };
+      });
+      const applicable = criteria.filter(item => item.applicable).reduce((sum, item) => sum + item.weight, 0);
+      const valid = criteria.filter(item => item.valid).reduce((sum, item) => sum + item.weight, 0);
+      const points = criteria.reduce((sum, item) => sum + (item.points ?? 0), 0);
+      return { ...group, criteria, applicable, valid, points };
     });
-    const applicable = details.filter(metric => metric.applicable).reduce((sum, metric) => sum + metric.weight, 0);
-    const valid = details.filter(metric => metric.valid).reduce((sum, metric) => sum + metric.weight, 0);
+    const applicable = breakdown.reduce((sum, group) => sum + group.applicable, 0);
+    const valid = breakdown.reduce((sum, group) => sum + group.valid, 0);
     const coverage = applicable ? 100 * valid / applicable : 0;
-    const response = details.find(metric => metric.key === 'response');
-    const work = details.find(metric => metric.key === 'priorities');
-    const eligible = coverage >= 70 && response.valid && (work.valid || !work.applicable);
-    const value = eligible ? Math.round(100 * details.reduce((sum, metric) => sum + (metric.points ?? 0), 0) / valid) : null;
+    const blockers = [];
+    if (coverage < 70) blockers.push('Menos de 70% do peso aplicável tem dados suficientes.');
+    if (breakdown.filter(group => group.valid).length < 2) blockers.push('Menos de dois blocos têm pelo menos um critério válido.');
+    for (const group of breakdown.slice(0, 2)) {
+      if (group.valid * 2 < group.applicable) blockers.push(`${group.name} tem menos de metade do peso aplicável com dados válidos.`);
+    }
+    const scale = blockers.length ? null : 100 / valid;
+    const value = scale === null ? null : Math.round(scale * breakdown.reduce((sum, group) => sum + group.points, 0));
     const label = value === null ? 'Sem base' : value >= 85 ? 'Saudável' : value >= 60 ? 'Atenção' : 'Crítico';
-    return { value, coverage, label, details };
+    const detail = breakdown.map(({ metrics, ...group }) => ({
+      ...group,
+      earned: scale === null || !group.valid ? null : group.points * scale,
+      maximum: scale === null || !group.valid ? null : group.valid * scale,
+      criteria: group.criteria.map(item => ({
+        ...item,
+        loss: scale === null || !item.valid ? null : (item.weight - item.points) * scale,
+      })),
+    }));
+    const gaps = detail.flatMap(group => group.criteria).filter(item => item.loss >= 0.05).sort((a, b) => b.loss - a.loss);
+    return { value, coverage, label, groups: detail, gaps, blockers };
   }
 
   function baseline(client, index, edits) {
@@ -367,16 +428,12 @@ dialog::backdrop{background:#10264190}
     const add = (code, evidence) => flags.push({ ...cause[code], key: code, client: client.id, date, id: [client.id, index, code].join('/'), evidence });
     if (row.cancel) add('cancellation', 'A direção manifestou intenção de encerrar o contrato.');
     if (row.criticalFailure) add('failure', 'Foi registrada uma falha crítica ainda aberta na semana.');
-    if (row.overdue > 0 && client.plan !== 'Assessoria') add('overdue', `${row.overdue} contatos acima de 60 minutos úteis na fila da semana.`);
+    if (row.overdue > 0 && client.plan !== 'Assessoria') add('overdue', `${row.overdue} contatos aguardam ação humana há mais de 60 minutos úteis.`);
     if (row.scoreFeedback !== null && row.scoreFeedback <= 3) add('satisfaction', `A satisfação registrada foi de ${row.scoreFeedback} em 5.`);
     if (client.plan !== 'Assessoria') {
-      const work = row.measures.priorities;
-      const kanban = row.measures.kanban;
+      const work = groupCount(row, 'priorities');
       if (work.state === 'count' && work.total >= 5 && row.openPriorities != null && 5 * row.openPriorities > work.total) {
         add('quote', `${row.openPriorities} de ${work.total} ações comerciais devidas seguem abertas após o prazo.`);
-      }
-      if (!row.criticalFailure && kanban.state === 'count' && kanban.total >= 5 && 10 * kanban.done < 7 * kanban.total) {
-        add('adoption', `${kanban.total - kanban.done} de ${kanban.total} oportunidades ficaram com etapa desatualizada.`);
       }
       if (row.patioLate > 0) add('patio', `${row.patioLate} agendamentos com desfecho vencido.`);
       if (row.aftercareLate > 0) add('aftercare', `${row.aftercareLate} pós-vendas previstos ainda pendentes após o prazo.`);
@@ -393,13 +450,11 @@ dialog::backdrop{background:#10264190}
       .filter(alert => !activeIds.has(alert.id) && alert.date === asOf)
       .map(alert => {
         const row = edits?.[alert.client];
-        const work = row?.measures.priorities;
-        const kanban = row?.measures.kanban;
+        const work = groupCount(row, 'priorities');
         const unverified = (alert.key === 'satisfaction' && row?.scoreFeedback == null) ||
           (alert.key === 'overdue' && row?.overdue == null) ||
           (alert.key === 'quote' && (work?.state !== 'count' || row.openPriorities == null ||
             (work.total < 5 && row.openPriorities > 0))) ||
-          (alert.key === 'adoption' && (row?.criticalFailure || kanban?.state !== 'count' || kanban.total < 5)) ||
           (alert.key === 'patio' && row?.patioLate == null) ||
           (alert.key === 'aftercare' && row?.aftercareLate == null);
         return { ...alert, cleared: !unverified, unverified: !!unverified };
@@ -443,7 +498,7 @@ dialog::backdrop{background:#10264190}
     };
   }
 
-  return { weeks, latest, asOf, stages, areas, metrics, seed, clients, cause, roles, firstActions, priorities, baseline, score, alertList, portfolio, aggregate };
+  return { weeks, latest, asOf, stages, areas, groups, metrics, seed, clients, cause, roles, firstActions, priorities, baseline, groupCount, score, alertList, portfolio, aggregate };
 })();
 if (typeof module !== 'undefined') module.exports = CS;
 </script>
@@ -451,7 +506,7 @@ if (typeof module !== 'undefined') module.exports = CS;
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
 const dialogContent = document.querySelector('#dialog-content');
-const storeKey = 'engrena-customer-success-demo-v2';
+const storeKey = 'engrena-customer-success-demo-v3';
 const number = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat('pt-BR');
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -474,8 +529,8 @@ let { edits, interventions, seen } = persistent;
 let index = CS.latest;
 let currentView = 'overview';
 let clientId = '';
-let detailSection = 'conversas';
-const detailSections = { conversas: 'Conversas', kanban: 'Kanban', prioridades: 'Prioridades', patio: 'Agenda e pátio', resultados: 'Resultados' };
+let detailSection = 'nota';
+const detailSections = { nota: 'Nota de saúde', conversas: 'Conversas', kanban: 'Kanban', prioridades: 'Prioridades', patio: 'Agenda e pátio', resultados: 'Resultados' };
 let priorView = 'clients';
 let noticeTimer;
 let modalSource;
@@ -487,7 +542,7 @@ function loadStorage() {
   try {
     const raw = JSON.parse(localStorage.getItem(storeKey));
     if (raw && Array.isArray(raw.interventions) && raw.edits && raw.seen) return raw;
-    const previous = JSON.parse(localStorage.getItem('engrena-customer-success-demo-v1'));
+    const previous = JSON.parse(localStorage.getItem('engrena-customer-success-demo-v2') ?? localStorage.getItem('engrena-customer-success-demo-v1'));
     if (Array.isArray(previous?.interventions)) empty.interventions = previous.interventions;
     return empty;
   } catch {
@@ -729,15 +784,22 @@ function interventionCard(item) {
   </li>`;
 }
 
-function metricTable(adoption) {
-  if (!adoption.details.length) return '<p class="empty">A saúde operacional é calculada para oficinas com ChatEngrena e base disponível.</p>';
-  return `<div class="table-wrap" role="region" tabindex="0" aria-label="Tabela de indicadores de saúde operacional"><table class="metrics-table">
-    <thead><tr><th scope="col">Indicador</th><th scope="col">Observado</th><th scope="col">Meta</th><th scope="col">Peso</th><th scope="col">Pontos</th></tr></thead>
-    <tbody>${adoption.details.map(item => `<tr>
-      <td><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.meaning)}</small></td>
-      <td>${item.state === 'missing' ? 'Indisponível' : item.total === 0 ? 'Sem oportunidade' : `${item.done} de ${item.total}<small>${Math.round(item.rate)}%${!item.valid ? ' · Amostra pequena' : item.rate < item.goal ? ' · Abaixo da meta' : ''}</small>`}</td>
-      <td>${item.goal}%</td><td>${item.weight}%</td><td>${item.points !== null ? decimal(item.points) : 'n/d'}</td></tr>`).join('')}
-    </tbody></table></div>`;
+function scoreBreakdown(score) {
+  if (!score.groups.length) return '<p class="empty">A saúde operacional é calculada para oficinas com ChatEngrena e base disponível.</p>';
+  const top = score.gaps[0];
+  const explanation = score.blockers.length ? `<div class="score-insight"><strong>O que falta para calcular</strong><ul>${score.blockers.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ul></div>` :
+    top ? `<div class="score-insight"><strong>Onde começar · ${escapeHtml(top.name)}</strong><p>Este critério tirou ${decimal(top.loss)} pontos da nota. ${escapeHtml(top.action)}</p></div>` :
+      '<div class="score-insight"><strong>Metas atingidas nos critérios calculados</strong></div>';
+  return `<div class="inside score-breakdown">${explanation}${score.groups.map((group, i) => `<details class="score-group"${(top ? group.criteria.includes(top) : i === 0) ? ' open' : ''}>
+    <summary><strong>${escapeHtml(group.name)}</strong><span>${group.earned == null ? 'Sem contribuição calculada' : `${decimal(group.earned)} de ${decimal(group.maximum)} pontos na nota`}<small>${group.valid} de ${group.applicable} pontos de peso aplicável têm base · Peso original ${group.weight}</small></span></summary>
+    <div class="score-criteria">${group.criteria.map(item => {
+      const status = item.state === 'missing' ? 'Fonte indisponível' : item.total === 0 ? 'Sem casos elegíveis' :
+        `${n(item.done)} de ${n(item.total)} · ${decimal(item.rate)}%${item.valid ? '' : ' · Amostra pequena'}`;
+      return `<article class="score-criterion"><header><div><h3>${escapeHtml(item.name)}</h3><small>${status} · Meta ${item.goal}% · Peso ${item.weight}</small></div>
+        <div>${item.loss === null ? 'Sem efeito direto calculado' : item.loss < 0.05 ? 'Sem perda de pontos' : `${decimal(item.loss)} pontos perdidos`}<small>${item.valid ? `${n(item.total - item.done)} casos fora do critério` : 'Base mínima de 5 casos'}</small></div></header>
+        <p><strong>Entra na base</strong> ${escapeHtml(item.cases)} <strong>Conta como feito</strong> ${escapeHtml(item.success)}</p>
+        ${item.rate != null && item.rate < item.goal ? `<p><strong>Como revisar</strong> ${escapeHtml(item.action)}</p>` : ''}</article>`;
+    }).join('')}</div></details>`).join('')}</div>`;
 }
 
 function statList(rows) {
@@ -745,9 +807,15 @@ function statList(rows) {
 }
 
 function measureText(row, key) {
-  const entry = row?.measures[key];
+  const entry = CS.groupCount(row, key);
   if (entry?.state !== 'count') return 'Indisponível';
   return entry.total === 0 ? 'Sem oportunidade' : `${n(entry.done)} de ${n(entry.total)}`;
+}
+
+function criterionText(row, key) {
+  const entry = row?.measures[key];
+  if (entry?.state !== 'count') return 'Indisponível';
+  return entry.total ? `${n(entry.done)} de ${n(entry.total)}` : 'Sem casos elegíveis';
 }
 
 function detailView() {
@@ -766,25 +834,24 @@ function detailView() {
     ['Ligações recebidas', n(row.calls?.[0])], ['Ligações atendidas', n(row.calls?.[1])],
     ['Ligações não atendidas', n(row.calls ? row.calls[0] - row.calls[1] : null)], ['Ligações feitas', n(row.calls?.[2])],
     ...(client.plan === 'Assessoria' ? [] : [
-      ['Respostas úteis no prazo', measureText(row, 'response')],
+      ['Primeiras respostas humanas no prazo', criterionText(row, 'firstReply')],
+      ['Transferências da IA assumidas no prazo', criterionText(row, 'handoff')],
       ['Tempo médio de resposta', row.speedAvg == null ? 'Indisponível' : `${n(row.speedAvg)} min`],
     ]),
   ] : [];
   const available = row && client.plan !== 'Assessoria';
   const noOperation = '<p>Dados operacionais indisponíveis nesta semana.</p>';
   const sections = {
-    conversas: () => `<div class="pair">
-        <section class="panel">${panelHead('Indicadores de saúde operacional', 'Confira a base e o peso de cada indicador.')}${metricTable(score)}</section>
-        <section class="panel">${panelHead('Histórico da nota')}${chart('detail-chart', history, 'client')}</section>
-      </div>
-      <section class="panel panel-pad section-gap"><h2>Demanda e atendimento</h2><p>Contatos por origem identificada. Ligações têm contagem própria.</p>${conversationStats.length ? statList(conversationStats) : noOperation}</section>`,
+    nota: () => `<section class="panel">${panelHead('Composição da nota', 'Abra cada bloco para conferir os casos, o prazo e os pontos perdidos.')}${scoreBreakdown(score)}</section>
+      <section class="panel section-gap">${panelHead('Histórico da nota')}${chart('detail-chart', history, 'client')}</section>`,
+    conversas: () => `<section class="panel panel-pad"><h2>Demanda e atendimento</h2><p>Contatos por origem identificada. Ligações têm contagem própria.</p>${conversationStats.length ? statList(conversationStats) : noOperation}</section>`,
     kanban: () => `<section class="panel panel-pad"><h2>Etapas do funil</h2>
-      <p>Este exemplo usa as etapas do quadro consultado. Cada oficina pode configurar seu funil.</p>
-      ${available ? statList([['Cards coerentes com o próximo passo', measureText(row, 'kanban')], ['Total de cards no quadro', row.stageCounts ? n(row.stageCounts.reduce((sum, amount) => sum + amount, 0)) : 'Indisponível']]) : noOperation}
+      <p>A IA movimenta os cards automaticamente. Consulte o quadro para entender a jornada da oportunidade.</p>
+      ${available ? statList([['Total de cards no quadro', row.stageCounts ? n(row.stageCounts.reduce((sum, amount) => sum + amount, 0)) : 'Indisponível']]) : noOperation}
       ${available && row.stageCounts ? `<h3>Cards por etapa no fim da semana</h3>${statList(CS.stages.map((stage, i) => [stage, n(row.stageCounts[i])]))}` : ''}</section>`,
     prioridades: () => `<section class="panel panel-pad"><h2>Pendências por área</h2>
       <p>O painel reúne situações para revisar na fila de Prioridades e confirmar na conversa ou no card.</p>
-      ${available ? statList([['Ações comerciais no prazo', measureText(row, 'priorities')], ['Atendimento · Sem resposta há mais de 60 min úteis', n(row.overdue)], ['Atendimento · Ações comerciais vencidas', n(row.openPriorities)], ['Pátio · Desfechos em atraso', n(row.patioLate)], ['Pós-venda · Envios em atraso', n(row.aftercareLate)]]) : noOperation}</section>
+      ${available ? statList([['Ações comerciais no prazo', measureText(row, 'priorities')], ['Atendimento · Aguardando equipe há mais de 60 min úteis', n(row.overdue)], ['Atendimento · Ações comerciais vencidas', n(row.openPriorities)], ['Pátio · Desfechos em atraso', n(row.patioLate)], ['Pós-venda · Envios automáticos a verificar', n(row.aftercareLate)]]) : noOperation}</section>
       <div class="pair section-gap priority-pair">
         <section class="panel">${panelHead('Sinais para Customer Success')}<div class="inside">
         ${alerts.length ? `<ul class="alert-list">${alerts.map(alert => alertCard(alert, false)).join('')}</ul>` : '<p class="empty">Nenhum alerta acionado nesta semana.</p>'}</div></section>
@@ -793,10 +860,10 @@ function detailView() {
       </div>`,
     patio: () => `<section class="panel panel-pad"><h2>Agenda e pátio</h2>
       <p>Confira presença, falta, reagendamento e o registro do desfecho de cada visita.</p>
-      ${available ? statList([['Agendamentos criados', n(row.booked)], ['Contatos da semana que agendaram', row.linkedBookings == null || count === 0 ? 'Indisponível' : `${row.linkedBookings} de ${count} (${Math.round(row.linkedBookings * 100 / count)}%)`], ['Desfechos atualizados no prazo', measureText(row, 'patio')], ['Desfechos em atraso', n(row.patioLate)]]) : noOperation}</section>`,
+      ${available ? statList([['Agendamentos criados', n(row.booked)], ['Contatos da semana que agendaram', row.linkedBookings == null || count === 0 ? 'Indisponível' : `${row.linkedBookings} de ${count} (${Math.round(row.linkedBookings * 100 / count)}%)`], ['Presenças ou faltas registradas no prazo', criterionText(row, 'attendance')], ['Reagendamentos humanos confirmados no prazo', criterionText(row, 'reschedule')], ['Desfechos em atraso', n(row.patioLate)]]) : noOperation}</section>`,
     resultados: () => `<div class="pair"><section class="panel panel-pad"><h2>Resultados registrados</h2>
       <p>O valor depende do registro de execução e serviço pela oficina.</p>
-      ${available ? statList([['Orçamentos enviados', n(row.quotes)], ['Fechamentos documentados', measureText(row, 'closure')], ['Valor registrado pela oficina', reais(row.value)], ['Envios de pós-venda em atraso', n(row.aftercareLate)]]) : noOperation}</section>
+      ${available ? statList([['Orçamentos enviados', n(row.quotes)], ['Serviços lançados no prazo', criterionText(row, 'serviceRecord')], ['Lançamentos completos no prazo', criterionText(row, 'serviceValue')], ['Valor registrado pela oficina', reais(row.value)], ['Pós-vendas automáticos a verificar pela Engrena', n(row.aftercareLate)]]) : noOperation}</section>
       <section class="panel panel-pad"><h2>Satisfação da oficina</h2><p>${escapeHtml(row?.feedbackNote || 'Sem comentário registrado na semana.')}</p>
       ${feedback.length ? statList(feedback.map(([period, rating]) => [period, `${rating} de 5`])) : '<p>Sem avaliação registrada até esta semana.</p>'}
       <details class="details-box"><summary>Responsáveis e próxima ação</summary><p>Engrena: função de Customer Success. Oficina: ${escapeHtml(client.owner)}.</p><p>${escapeHtml(client.alerts[0]?.action || client.next)}</p></details></section></div>`,
@@ -935,10 +1002,10 @@ function modal(title, body, trigger) {
 function method(trigger) {
   modal('Metodologia de acompanhamento', `
     <p><strong>Pontuação de 0 a 100.</strong> Divida a taxa observada pela meta, limite a 100% e multiplique pelo peso. Some os pontos, divida pela soma dos pesos válidos e multiplique por 100. Arredonde para o inteiro mais próximo.</p>
-    ${statList(CS.metrics.map(metric => [metric.name, `Peso ${metric.weight} · Meta ${metric.goal}%`]))}
-    <p><strong>Cobertura.</strong> A nota exige 70% do peso aplicável, resposta válida e prioridades comerciais válidas quando aplicáveis. Indicadores com dados ausentes ou menos de cinco casos ficam pendentes. Zero oportunidades comprovadas retira o indicador da base aplicável.</p>
+    ${statList(CS.groups.map(group => [group.name, `${group.weight} pontos de peso`]))}
+    <p><strong>Cobertura.</strong> A nota exige 70% do peso aplicável e critérios válidos em pelo menos dois blocos. Conversas e Prioridades comerciais precisam ter pelo menos metade do próprio peso aplicável com dados válidos. A base mínima é de cinco casos por critério. Zero oportunidades comprovadas retira o critério do peso aplicável.</p>
     <p><strong>Faixas.</strong> Saudável de 85 a 100. Atenção de 60 a 84. Crítico de 0 a 59. Assessoria sem ChatEngrena acompanha demanda, satisfação e risco.</p>
-    <p><strong>Prazos iniciais.</strong> Resposta humana em 15 minutos úteis desde a entrada ou a transferência. Para a IA, use 5 minutos durante o período em que está configurada para atender. Contatos que ultrapassam 60 minutos úteis geram alerta na fila aplicável.</p>
+    <p><strong>Responsabilidade da oficina.</strong> A nota considera as ações que dependem da equipe. Kanban, pós-venda automático e falhas da IA são acompanhados fora da pontuação. Na ficha, abra Nota de saúde para ver os prazos e o cálculo de cada critério.</p>
     <p><strong>Risco alto.</strong> Intenção de cancelar, falha crítica aberta ou avaliação de 3 ou menos. A receita em risco soma as mensalidades fictícias da Engrena desses contratos. A satisfação e os valores que a oficina registrou aparecem separadamente.</p>
     <p><strong>Demonstração local.</strong> Você pode editar a semana de 16 a 22 de novembro. As alterações ficam neste navegador quando o armazenamento local está disponível. As semanas anteriores preservam os dados de origem.</p>`, trigger);
 }
@@ -950,14 +1017,14 @@ function editData(id, trigger) {
   if (!row) return;
   const fields = client.plan === 'Assessoria' ? '' : `
     <p class="help">Deixe os dois campos vazios para indicar que o dado está indisponível. Use 0 nos dois campos quando a fonte confirmar que não houve casos elegíveis.</p>
-    ${CS.metrics.map(metric => {
+    ${CS.groups.map(group => `<fieldset class="edit-group"><legend>${escapeHtml(group.name)}</legend>${group.metrics.map(metric => {
       const entry = row.measures[metric.key];
       return `<div class="edit-row"><strong>${escapeHtml(metric.name)}</strong>
         <label class="field">Executados<input aria-label="${escapeHtml(metric.name)} executados" type="number" min="0" max="1000000" step="1" name="${metric.key}Done" value="${entry.state === 'missing' ? '' : entry.done}"></label>
         <label class="field">Elegíveis<input aria-label="${escapeHtml(metric.name)} elegíveis" type="number" min="0" max="1000000" step="1" name="${metric.key}Total" value="${entry.state === 'missing' ? '' : entry.total}"></label></div>`;
-    }).join('')}
+    }).join('')}</fieldset>`).join('')}
     <p class="help">Deixe um estoque de pendências vazio quando o dado estiver indisponível.</p>
-    <label class="field">Contatos com mais de 60 minutos úteis sem resposta<input type="number" name="overdue" min="0" max="1000000" value="${row.overdue ?? ''}"></label>
+    <label class="field">Contatos aguardando ação humana há mais de 60 minutos úteis<input type="number" name="overdue" min="0" max="1000000" value="${row.overdue ?? ''}"></label>
     <label class="field">Ações comerciais vencidas da semana ainda abertas<input type="number" name="openPriorities" min="0" max="1000000" value="${row.openPriorities ?? ''}"></label>
     <label class="field">Desfechos de pátio em atraso<input type="number" name="patioLate" min="0" max="1000000" value="${row.patioLate ?? ''}"></label>
     <label class="field">Envios de pós-venda em atraso<input type="number" name="aftercareLate" min="0" max="1000000" value="${row.aftercareLate ?? ''}"></label>`;
@@ -992,7 +1059,14 @@ function storeScenario(form) {
     for (const field of ['overdue', 'openPriorities', 'patioLate', 'aftercareLate']) {
       row[field] = values.get(field) === '' ? null : Number(values.get(field));
     }
-    const work = row.measures.priorities;
+    const { serviceRecord, serviceValue } = row.measures;
+    if (serviceRecord.state === 'count' && serviceValue.state === 'count' &&
+      (serviceValue.total !== serviceRecord.total || serviceValue.done > serviceRecord.done)) {
+      error.textContent = 'Use a mesma base de serviços executados nos dois critérios. A quantidade de lançamentos completos deve ser menor ou igual à de serviços lançados no prazo.';
+      form.elements.namedItem('serviceValueTotal').focus();
+      return;
+    }
+    const work = CS.groupCount(row, 'priorities');
     if (work.state === 'count' && row.openPriorities != null && row.openPriorities > work.total - work.done) {
       error.textContent = 'As ações comerciais vencidas e abertas não podem exceder o total que ficou fora do prazo.';
       form.elements.namedItem('openPriorities').focus();
@@ -1091,7 +1165,7 @@ document.addEventListener('click', event => {
   }
   if (action === 'client') {
     if (currentView !== 'detail') priorView = currentView === 'alerts' ? 'alerts' : 'clients';
-    detailSection = priorView === 'alerts' ? 'prioridades' : 'conversas';
+    detailSection = priorView === 'alerts' ? 'prioridades' : 'nota';
     clientId = value;
     navigation('detail');
   }
