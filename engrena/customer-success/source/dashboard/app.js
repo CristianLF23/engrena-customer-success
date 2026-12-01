@@ -331,7 +331,6 @@ function detailView() {
     ['Ligações não atendidas', n(row.calls ? row.calls[0] - row.calls[1] : null)], ['Ligações feitas', n(row.calls?.[2])],
     ...(client.plan === 'Assessoria' ? [] : [
       ['Primeiras respostas humanas no prazo', criterionText(row, 'firstReply')],
-      ['Transferências da IA assumidas no prazo', criterionText(row, 'handoff')],
       ['Tempo médio de resposta', row.speedAvg == null ? 'Indisponível' : `${n(row.speedAvg)} min`],
     ]),
   ] : [];

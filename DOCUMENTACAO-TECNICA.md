@@ -16,7 +16,7 @@ O **Kanban** mostra onde cada oportunidade está. A IA movimenta os cards automa
 | --- | --- |
 | Visão geral | Saúde operacional média, distribuição, cobertura por oficina ao detalhar, satisfação, risco e ações prioritárias da carteira. |
 | Operação › Nota de saúde | Histórico, contribuição por bloco, base, meta, perda por critério e ação para a maior perda. Mostra o motivo quando falta base. |
-| Operação › Conversas | Origem dos contatos, ligações, primeiras respostas humanas e transferências da IA assumidas no prazo. |
+| Operação › Conversas | Origem dos contatos, ligações e primeiras respostas humanas no prazo. |
 | Operação › Kanban | Distribuição por etapa no fim da semana, como referência do fluxo movimentado pela IA. |
 | Operação › Prioridades | Pendências por área, sinais para Customer Success e registro de intervenções com responsável, prazo e evidência. |
 | Operação › Agenda e pátio | Agendamentos, contatos da semana que agendaram, presença, falta, reagendamento e desfechos pendentes. |
@@ -30,8 +30,7 @@ Na versão com dados reais, cada pendência deve mostrar prazo, responsável, á
 
 | Bloco | Critério no modelo | Peso | Meta inicial | Denominador e evidência para pontuar |
 | --- | --- | ---: | ---: | --- |
-| Conversas · 30 | `firstReply` Primeira resposta humana | 18 | 85% | Conversas que exigem resposta humana desde a entrada. Conta a primeira resposta útil em até 15 minutos úteis. |
-| Conversas · 30 | `handoff` Transferências da IA assumidas | 12 | 90% | Transferências em que a IA pede ação da equipe. Conta resposta humana útil em até 15 minutos úteis da transferência. Apenas atribuir o caso a alguém deixa a ação pendente. |
+| Conversas · 30 | `firstReply` Primeira resposta humana | 30 | 85% | Conversas que exigem resposta humana desde a entrada. Conta a primeira resposta útil em até 15 minutos úteis. |
 | Prioridades comerciais · 35 | `quoteSent` Orçamentos enviados | 12 | 90% | Propostas prontas para envio manual com prazo no período. Conta o envio identificado na conversa no prazo, com referência à proposta. |
 | Prioridades comerciais · 35 | `followUp` Retornos de orçamento | 10 | 85% | Retornos humanos com prazo após orçamento enviado. Conta o retorno útil registrado na conversa até a data combinada. |
 | Prioridades comerciais · 35 | `recovery` Recuperação de oportunidades | 7 | 80% | Tarefas de recuperação atribuíveis à equipe e devidas no período. Conta tentativa prevista e registrada até o vencimento. |
@@ -41,7 +40,7 @@ Na versão com dados reais, cada pendência deve mostrar prazo, responsável, á
 | Serviços concluídos · 15 | `serviceRecord` Serviços executados lançados | 9 | 90% | Serviços cuja execução foi confirmada por fonte independente. Conta lançamento até o fim do dia útil seguinte à execução. |
 | Serviços concluídos · 15 | `serviceValue` Lançamentos com serviço e valor | 6 | 90% | Mesma base de serviços executados. O lançamento ganha pontos adicionais quando também tem serviço, valor e vínculo com a fonte até o mesmo prazo. O numerador é um subconjunto dos lançados no prazo. |
 
-O indicador mede trabalho que depende da equipe. Respostas e cotações de pneus resolvidas integralmente pela IA, agendamentos automáticos, entregas automáticas e movimentações do Kanban ficam fora da pontuação. Uma transferência da IA pode criar uma obrigação humana a partir do momento em que a equipe recebe o caso. Satisfação de 1 a 5, risco de cancelamento, falhas técnicas, volume de anúncios e valor registrado são acompanhados separadamente.
+O indicador mede trabalho que depende da equipe. As conversas transferidas pela IA ficam fora do critério de primeira resposta, que considera apenas os casos humanos desde a entrada. Respostas e cotações de pneus resolvidas integralmente pela IA, agendamentos automáticos, entregas automáticas e movimentações do Kanban ficam fora da pontuação. Satisfação de 1 a 5, risco de cancelamento, falhas técnicas, volume de anúncios e valor registrado são acompanhados separadamente.
 
 ### Fórmula e qualidade da base
 
@@ -51,11 +50,11 @@ O indicador mede trabalho que depende da equipe. Respostas e cotações de pneus
 - `nota = arredondar(100 × soma das contribuições ÷ soma dos pesos válidos)`. Classifique pela nota arredondada. **85 a 100** é Saudável, **60 a 84** é Atenção e **0 a 59** é Crítico. O estado **Sem base** tem nota nula. Uma nota de 0 exige base válida e zero execução nos indicadores computados.
 - `perda_do_critério = (peso − contribuição) × 100 ÷ soma dos pesos válidos`. Calcule somente quando a nota existir e o critério for válido. A soma das perdas, antes de arredondar, equivale a 100 menos a nota bruta. O painel mostra uma casa decimal por perda e destaca a maior. O teto do bloco na nota é `peso válido do bloco × 100 ÷ soma dos pesos válidos`. Com cobertura parcial esse teto pode diferir do peso original. Compare semanas considerando a cobertura e a versão do cálculo.
 
-**Exemplo da demonstração.** A oficina Horizonte fez 12 de 26 retornos no prazo, ou 46,2%. A meta é 85% e o peso é 10. O critério gera `10 × (46,1538 ÷ 85) = 5,43` pontos. Com todos os pesos válidos, a perda é de 4,57 pontos. Os quatro blocos somam 22,44, 23,38, 17,34 e 11,21 pontos. A nota exibida é **74 de 100**. Priorize os 14 retornos fora do critério, conferindo data combinada e registro na conversa.
+**Exemplo da demonstração.** A oficina Horizonte respondeu no prazo em 35 de 50 conversas elegíveis, ou 70%. A meta é 85% e o peso é 30. O critério gera `30 × (70 ÷ 85) = 24,71` pontos. Com todos os pesos válidos, a perda é de 5,29 pontos. Os quatro blocos somam 24,71, 23,38, 17,34 e 11,21 pontos. A nota exibida é **77 de 100**. Revise os 15 casos fora do critério na fila do atendimento humano.
 
 ### Janelas e unidades
 
-- Semana e dias úteis seguem o fuso, os horários e os feriados da oficina. O relógio de resposta humana começa na entrada ou na transferência e pausa fora do expediente configurado. Os prazos da tabela são parâmetros iniciais a confirmar antes da produção. Tarefas sem prazo conhecido ficam a verificar, sem vencimento inventado. Se a equipe aguarda o cliente, considere somente ações já devidas. Falhas da automação com impacto comprovado no acesso da equipe exigem registrar o intervalo e a cobertura afetada.
+- Semana e dias úteis seguem o fuso, os horários e os feriados da oficina. Nas conversas elegíveis, o relógio de primeira resposta humana começa na entrada e pausa fora do expediente configurado. Os prazos da tabela são parâmetros iniciais a confirmar antes da produção. Tarefas sem prazo conhecido ficam a verificar, sem vencimento inventado. Se a equipe aguarda o cliente, considere somente ações já devidas. Falhas da automação com impacto comprovado no acesso da equipe exigem registrar o intervalo e a cobertura afetada.
 - Use a data de vencimento da obrigação para alocar o caso na semana, inclusive se ele abriu antes. Conte atraso como falta de execução no prazo daquela semana. Um fechamento tardio resolve o estoque em aberto na data em que ocorreu. O caso original permanece fora do prazo. O Kanban usa apenas o retrato do quadro para contexto.
 - Identifique cada evento por origem e ID para processar repetições uma vez. Para obrigações use `(oficina, unidade, tipo, entidade, ocorrência)` ou um identificador estável. Uma proposta pronta para envio cria uma obrigação de envio. Depois de enviada, um retorno só vira nova obrigação quando houver ação e prazo próprios. Se o mesmo toque aparecer em Follow Up, Recuperação e Negociação, classifique pelo motivo que gerou a tarefa. Preserve o histórico de prorrogações e reaberturas.
 
@@ -80,7 +79,7 @@ Em ordem, sem registro semanal o risco fica **Em avaliação**. Intenção de ca
 | Dados de exemplo | Campos e interpretação |
 | --- | --- |
 | Oficina | `id`, `name`, `initials`, `plan`, `since`, `monthly`, `phase`, `owner`, `next`. `monthly` é a mensalidade fictícia em reais. |
-| Medição semanal | `measures` contém as dez chaves da seção 3. Cada entrada usa `{state, done, total}`. `count` é medição conhecida. `missing` desabilita a contribuição. `groups` reúne os critérios nos blocos. |
+| Medição semanal | `measures` contém as nove chaves da seção 3. Cada entrada usa `{state, done, total}`. `count` é medição conhecida. `missing` desabilita a contribuição. `groups` reúne os critérios nos blocos. |
 | Estoques no corte | `stageCounts` segue a ordem de `stages`. `overdue` conta contatos aguardando ação humana acima de 60 minutos úteis. `openPriorities` é o subconjunto vencido e aberto das ações comerciais humanas devidas na semana. `patioLate` conta desfechos pendentes de registro pela equipe. `aftercareLate` conta envios automáticos pendentes de conferência. `null` indica indisponível. |
 | Volumes de contexto | `channels` é `[Google, Meta, outros e origem desconhecida]`, `calls` é `[recebidas, atendidas, efetuadas]`, mais `speedAvg`, `quotes`, `booked`, `linkedBookings`, `value`. Valores não observados usam `null` quando aplicável. |
 | Sinais de relacionamento | `scoreFeedback` de 1 a 5 ou `null`, `feedbackNote`, `ownerSignal`, `criticalFailure`, `cancel` e `lastNote`. |
@@ -97,7 +96,7 @@ Em ordem, sem registro semanal o risco fica **Em avaliação**. Intenção de ca
 | Fonte a confirmar com a Engrena | Contrato mínimo e validação |
 | --- | --- |
 | Cliente e contrato | Oficina, unidade, contrato vigente, plano, recursos, fuso, agenda útil, início e fim e mensalidade em centavos. |
-| Conversas e telefonia | IDs de conversa, oportunidade, entrada, autor humano ou IA, necessidade de ação humana, transferência, resposta, horário e status. Defina e valide o que identifica resposta útil. Na telefonia, use ID e direção da chamada, horários e estado final. |
+| Conversas e telefonia | IDs de conversa e oportunidade, horário de entrada, indicação de que a conversa exigiu ação humana desde a entrada, autor e horário da resposta e status. Defina e valide o que identifica resposta útil. Na telefonia, use ID e direção da chamada, horários e estado final. |
 | Kanban | IDs e configuração de funil e etapas por oficina, ID da oportunidade e retrato do quadro. Use para dar contexto à jornada. O histórico de movimentação não entra no cálculo. |
 | Prioridades e orçamentos | Área, tipo, chave da obrigação, oportunidade e conversa, abertura, vencimento, conclusão, responsável, tipo de executor e evidência. Reaproveite o ID da prioridade ou derive uma chave canônica documentada para representações múltiplas. O envio de orçamento exige evento ou evidência na conversa. |
 | Agenda e serviço | ID do agendamento, oportunidade, criação, data marcada, alterações e desfecho com horário. Para fechamento, fonte independente de execução, registro de serviço, valor, moeda e instante do lançamento. Usar somente ordens preenchidas como base mascara serviços executados sem registro. |
@@ -113,14 +112,14 @@ Em ordem, sem registro semanal o risco fica **Em avaliação**. Intenção de ca
 
 Abra a [demonstração pública](https://cristianlf23.github.io/engrena-customer-success-demo/) ou baixe o [HTML autônomo](engrena/customer-success/output/dashboard/Dashboard%20Customer%20Success%20Engrena.html). O modelo vive em [`model.js`](engrena/customer-success/source/dashboard/model.js) e a interface em [`app.js`](engrena/customer-success/source/dashboard/app.js). Na raiz do repositório, execute `node engrena/customer-success/source/dashboard/build.cjs` para regenerar o HTML.
 
-Na semana fictícia de 16 a 22 de novembro, as notas são Atlas 99, Horizonte 74, Impulso 39, Rota 96 e Circuito 96. Ponto e Eixo ficam **Sem base**. Nexo fica **Não se aplica**. A média é **80,8**, com 5 oficinas pontuadas, 3 saudáveis, 11 alertas ativos, 7 respostas de satisfação e R$ 5.950 em mensalidades de risco alto.
+Na semana fictícia de 16 a 22 de novembro, as notas são Atlas 100, Horizonte 77, Impulso 41, Rota 98 e Circuito 98. Ponto e Eixo ficam **Sem base**. Nexo fica **Não se aplica**. A média é **82,8**, com 5 oficinas pontuadas, 3 saudáveis, 11 alertas ativos, 7 respostas de satisfação e R$ 5.950 em mensalidades de risco alto.
 
 | Caso de aceitação | Resultado esperado |
 | --- | --- |
 | Todos os indicadores válidos, sem execução | Nota 0, Crítico, cobertura 100%. |
 | Todas as metas atingidas nas medições válidas | Nota 100 com a cobertura correspondente, desde que cumpra a regra mínima. |
 | Prioridades indisponíveis e demais fontes válidas | Sem base, cobertura 65%. `0/0` confirmado nos quatro critérios de Prioridades permite pontuar pelas demais fontes. |
-| Primeira resposta com quatro casos, transferências válidas e demais blocos completos | Sem base com cobertura total de 82%, pois apenas 12 de 30 pontos de Conversas têm base válida. |
+| Primeira resposta com quatro casos e demais blocos completos | Sem base com cobertura total de 70%, pois Conversas não atinge a cobertura mínima do bloco. |
 | Alterar passagem de card ou estado do pós-venda, com as mesmas ações humanas | A nota e a cobertura continuam iguais. O aviso de pós-venda pode mudar. |
 | Base de serviços lançados diferente da base de lançamentos completos | O formulário rejeita a edição. O numerador de completos deve ser menor ou igual ao de lançados. |
 | Duas prioridades abertas de dez devidas, depois três de dez | Com duas não há sinal de atraso comercial. Com três, sinal ativo. |

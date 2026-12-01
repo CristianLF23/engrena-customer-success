@@ -228,8 +228,7 @@ dialog::backdrop{background:#10264190}
   const areas = ['Atendimento', 'Pátio', 'Pós-venda', 'Customer Success'];
   const groups = [
     { key: 'response', name: 'Conversas', metrics: [
-      { key: 'firstReply', name: 'Primeira resposta humana', weight: 18, goal: 85, cases: 'Conversas que chegam e pedem atendimento humano desde o início.', success: 'Primeira resposta útil em até 15 minutos úteis.', action: 'Abra as conversas sem resposta e reveja a distribuição da fila por turno.' },
-      { key: 'handoff', name: 'Transferências da IA assumidas', weight: 12, goal: 90, cases: 'Transferências da IA que pedem atuação da equipe.', success: 'O atendente dá uma resposta útil em até 15 minutos úteis após a transferência.', action: 'Confira as transferências e combine quem assume cada fila.' },
+      { key: 'firstReply', name: 'Primeira resposta humana', weight: 30, goal: 85, cases: 'Conversas que chegam e pedem atendimento humano desde o início.', success: 'Primeira resposta útil em até 15 minutos úteis.', action: 'Abra as conversas sem resposta e reveja a distribuição da fila por turno.' },
     ] },
     { key: 'priorities', name: 'Prioridades comerciais', metrics: [
       { key: 'quoteSent', name: 'Orçamentos enviados', weight: 12, goal: 90, cases: 'Propostas prontas para envio manual com vencimento na semana.', success: 'O orçamento é enviado na conversa até o vencimento da tarefa.', action: 'Confira as propostas pendentes em Prioridades e o envio em cada conversa.' },
@@ -259,10 +258,9 @@ dialog::backdrop{background:#10264190}
   ];
 
   function sample(rates, volume, options = {}) {
-    const proportions = [.78, .22, .50, .40, .23, .18, .31, .18, .34];
-    const offsets = [7, -7, 14, -10, 3, -5, 9, -4, 4, 12];
-    const fixtureRates = [rates[1], rates[1], rates[2], rates[2], rates[0] == null ? null : rates[2], rates[2], rates[3], rates[3], rates[4], rates[4]];
-    if (options.failure) fixtureRates.fill(null, 0, 2);
+    const proportions = [.78, .50, .40, .23, .18, .31, .18, .34];
+    const offsets = [7, 14, -10, 3, -5, 9, -4, 4, 12];
+    const fixtureRates = [options.failure ? null : rates[1], rates[2], rates[2], rates[0] == null ? null : rates[2], rates[2], rates[3], rates[3], rates[4], rates[4]];
     const measures = {};
     for (const [index, metric] of metrics.entries()) {
       const rate = fixtureRates[index];
@@ -835,7 +833,6 @@ function detailView() {
     ['Ligações não atendidas', n(row.calls ? row.calls[0] - row.calls[1] : null)], ['Ligações feitas', n(row.calls?.[2])],
     ...(client.plan === 'Assessoria' ? [] : [
       ['Primeiras respostas humanas no prazo', criterionText(row, 'firstReply')],
-      ['Transferências da IA assumidas no prazo', criterionText(row, 'handoff')],
       ['Tempo médio de resposta', row.speedAvg == null ? 'Indisponível' : `${n(row.speedAvg)} min`],
     ]),
   ] : [];
