@@ -7,13 +7,14 @@ const CS = (() => {
   ];
   const latest = weeks.length - 1;
   const asOf = weeks[latest][1];
+  const stages = ['Mensagem Inicial', 'Envio de Orçamento', 'Follow Up', 'Recuperação', 'Negociação', 'Agendamento Realizado', 'Cliente Fechado'];
+  const areas = ['Atendimento', 'Pátio', 'Pós-venda', 'Customer Success'];
   const metrics = [
-    { key: 'service', name: 'Atendimento efetivo', weight: 25, goal: 95, meaning: 'Contatos elegíveis com resposta que orienta ou resolve, pela IA ou pelo atendente.' },
-    { key: 'speed', name: 'Resposta no prazo', weight: 15, goal: 80, meaning: 'Contatos ou transferências atendidos no prazo aplicável à IA ou ao atendente.' },
-    { key: 'quote', name: 'Orçamentos acompanhados', weight: 15, goal: 85, meaning: 'Orçamentos com retorno previsto na semana e acompanhados no prazo.' },
-    { key: 'schedule', name: 'Agenda atualizada', weight: 15, goal: 90, meaning: 'Agendamentos com desfecho devido e registrado: compareceu, faltou ou reagendou.' },
-    { key: 'record', name: 'Serviços registrados', weight: 20, goal: 90, meaning: 'Serviços confirmados como concluídos com registro completo, incluindo valor.' },
-    { key: 'aftercare', name: 'Pós-venda enviado', weight: 10, goal: 95, meaning: 'Envios automáticos confirmados entre os clientes com pós-venda previsto.' },
+    { key: 'response', name: 'Resposta útil no prazo', weight: 25, goal: 80, meaning: 'Conversas ou transferências com resposta útil no prazo, entre as respostas devidas.' },
+    { key: 'priorities', name: 'Prioridades no prazo', weight: 30, goal: 85, meaning: 'Ações comerciais únicas concluídas até o vencimento, entre as devidas na semana.' },
+    { key: 'kanban', name: 'Kanban atualizado', weight: 20, goal: 90, meaning: 'Oportunidades com etapa coerente com o fato ocorrido, entre as oportunidades que exigiam revisão.' },
+    { key: 'patio', name: 'Agenda e pátio atualizados', weight: 15, goal: 90, meaning: 'Agendamentos com presença, falta ou reagendamento registrado, entre os desfechos devidos.' },
+    { key: 'closure', name: 'Fechamentos documentados', weight: 10, goal: 90, meaning: 'Serviços confirmados como concluídos com registro completo, incluindo valor.' },
   ];
   const clients = [
     { id: 'c1', name: 'Oficina Modelo Atlas', initials: 'AT', plan: 'Pacote completo', since: '2026-07-13', monthly: 3900, phase: 'Acompanhamento', owner: 'Coordenação da oficina', next: 'Revisar resultados com a direção' },
@@ -27,11 +28,14 @@ const CS = (() => {
   ];
 
   function sample(rates, volume, options = {}) {
-    const base = options.denominators || [volume, volume, Math.round(volume * .58), Math.round(volume * .4), Math.round(volume * .32), Math.round(volume * .29)];
+    // Os cenários anteriores fornecem apenas proporções fictícias para a nova coorte.
+    const stageRates = [rates[0] == null ? null : rates[1], rates[2], rates[0], rates[3], rates[4]];
+    const base = [volume, Math.round(volume * .58), volume, Math.round(volume * .4), Math.round(volume * .32)];
+    const stageCounts = [.25, .19, .16, .08, .10, .12, .10].map(part => Math.round(volume * part));
     return {
       measures: Object.fromEntries(metrics.map(({ key }, index) => {
         const total = base[index];
-        const rate = rates[index];
+        const rate = stageRates[index];
         const item = rate == null ? { state: 'missing', done: 0, total: 0 } :
           { state: 'count', done: Math.round(total * rate / 100), total };
         return [key, item];
@@ -48,9 +52,11 @@ const CS = (() => {
       ownerSignal: options.ownerSignal ?? true,
       criticalFailure: options.failure ?? false,
       cancel: options.cancel ?? false,
-      overdue: options.overdue ?? 0,
-      openQuotes: options.openQuotes ?? Math.max(0, base[2] - Math.round(base[2] * (rates[2] ?? 100) / 100)),
-      useActions: options.actions ?? Math.round(volume * 2.5),
+      overdue: options.failure ? null : options.overdue ?? 0,
+      openPriorities: stageRates[1] == null ? null : Math.max(0, base[1] - Math.round(base[1] * stageRates[1] / 100)),
+      patioLate: options.failure ? null : options.patioLate ?? 0,
+      aftercareLate: options.failure ? null : options.aftercareLate ?? 0,
+      stageCounts: options.failure ? null : stageCounts,
       lastNote: options.last || 'Indicadores revisados na semana',
     };
   }
@@ -66,13 +72,13 @@ const CS = (() => {
       sample([86, 74, 78, 84, 80, 78], 60, { feedback: 4 }),
       sample([81, 70, 73, 83, 72, 76], 62, { feedback: 4 }),
       sample([79, 66, 70, 79, 75, 73], 62, { feedback: 4 }),
-      sample([82, 63, 56, 75, 70, 61], 64, { feedback: 4, overdue: 2, speed: 22, quotes: 39, booked: 26, linkedBookings: 17, value: 18460, last: 'Revisão de orçamentos em 21 nov', note: 'A equipe relata dificuldade em distribuir a fila de retornos.' }),
+      sample([82, 63, 56, 75, 70, 61], 64, { feedback: 4, overdue: 2, patioLate: 2, speed: 22, quotes: 39, booked: 26, linkedBookings: 17, value: 18460, last: 'Revisão de orçamentos em 21 nov', note: 'A equipe relata dificuldade em distribuir a fila de retornos.' }),
     ],
     c3: [
       sample([78, 71, 77, 72, 74, 75], 61, { feedback: 4 }),
       sample([74, 60, 70, 72, 65, 68], 64, { feedback: 4 }),
-      sample([60, 49, 57, 55, 53, 57], 64, { feedback: 3, overdue: 3, actions: 150 }),
-      sample([49, 30, 33, 44, 30, 40], 60, { feedback: 2, overdue: 8, cancel: true, actions: 75, speed: 44, quotes: 23, booked: 18, linkedBookings: 11, value: 7200, last: 'Sinal de cancelamento em 20 nov', note: 'A direção sinalizou que considera interromper o contrato.' }),
+      sample([60, 49, 57, 55, 53, 57], 64, { feedback: 3, overdue: 3, patioLate: 2 }),
+      sample([49, 30, 33, 44, 30, 40], 60, { feedback: 2, overdue: 8, cancel: true, patioLate: 4, aftercareLate: 3, speed: 44, quotes: 23, booked: 18, linkedBookings: 11, value: 7200, last: 'Sinal de cancelamento em 20 nov', note: 'A direção sinalizou que considera interromper o contrato.' }),
     ],
     c4: [
       sample([59, 46, 52, 54, 51, 58], 45, { feedback: 3, overdue: 3 }),
@@ -106,12 +112,14 @@ const CS = (() => {
     ],
   };
   const cause = {
-    cancellation: { title: 'Intenção de cancelamento', priority: 'Crítica', metric: 'Risco de cancelamento', owner: 'Gestão da Engrena', action: 'Ouvir a direção, alinhar expectativas e acordar um plano de recuperação.' },
-    failure: { title: 'Falha técnica', priority: 'Alta', metric: 'Integração ou automação', owner: 'Suporte e implantação', action: 'Reproduzir a falha, aplicar contingência e confirmar o funcionamento com um teste.' },
-    overdue: { title: 'Contato sem resposta', priority: 'Alta', metric: 'Atendimento efetivo', owner: 'Liderança da oficina', action: 'Assumir as conversas pendentes, priorizar as mais antigas e conferir a fila.' },
-    satisfaction: { title: 'Insatisfação', priority: 'Alta', metric: 'Satisfação', owner: 'Customer Success', action: 'Ouvir a causa, combinar uma correção e colher novo retorno da oficina.' },
-    quote: { title: 'Retornos vencidos', priority: 'Média', metric: 'Orçamentos acompanhados', owner: 'Liderança da oficina', action: 'Distribuir os retornos atrasados, atualizar os prazos e conferir a execução.' },
-    adoption: { title: 'Queda de utilização', priority: 'Média', metric: 'Ações operacionais', owner: 'Customer Success', action: 'Verificar o volume, a rotina, os acessos e a disponibilidade da integração.' },
+    cancellation: { area: 'Customer Success', title: 'Intenção de cancelamento', priority: 'Crítica', metric: 'Risco de cancelamento', owner: 'Gestão da Engrena', action: 'Ouvir a direção, alinhar expectativas e acordar um plano de recuperação.' },
+    failure: { area: 'Customer Success', title: 'Falha técnica', priority: 'Alta', metric: 'Integração ou automação', owner: 'Suporte e implantação', action: 'Reproduzir a falha, aplicar contingência e confirmar o funcionamento com um teste.' },
+    overdue: { area: 'Atendimento', title: 'Contato sem resposta', priority: 'Alta', metric: 'Resposta útil no prazo', owner: 'Liderança da oficina', action: 'Assumir as conversas pendentes, priorizar as mais antigas e conferir a fila.' },
+    satisfaction: { area: 'Customer Success', title: 'Insatisfação', priority: 'Alta', metric: 'Satisfação', owner: 'Customer Success', action: 'Ouvir a causa, combinar uma correção e colher novo retorno da oficina.' },
+    quote: { area: 'Atendimento', title: 'Prioridades comerciais vencidas', priority: 'Média', metric: 'Prioridades no prazo', owner: 'Liderança da oficina', action: 'Distribuir as tarefas atrasadas e confirmar o próximo passo em cada conversa.' },
+    adoption: { area: 'Atendimento', title: 'Etapas do Kanban desatualizadas', priority: 'Média', metric: 'Kanban atualizado', owner: 'Customer Success', action: 'Comparar os cards com as conversas e corrigir as etapas que não refletem o caso.' },
+    patio: { area: 'Pátio', title: 'Desfechos do pátio pendentes', priority: 'Média', metric: 'Agenda e pátio atualizados', owner: 'Liderança da oficina', action: 'Confirmar o que aconteceu com o agendamento e registrar o desfecho.' },
+    aftercare: { area: 'Pós-venda', title: 'Pós-venda vencido', priority: 'Média', metric: 'Pós-venda', owner: 'Customer Success', action: 'Conferir a elegibilidade, o envio previsto e a origem da pendência.' },
   };
   const priorities = { 'Crítica': 0, 'Alta': 1, 'Média': 2 };
   const roles = ['Customer Success', 'Gestão da Engrena', 'Tráfego pago', 'Suporte e implantação', 'Liderança da oficina', 'Atendimento da oficina'];
@@ -135,9 +143,11 @@ const CS = (() => {
     const applicable = details.filter(metric => metric.applicable).reduce((sum, metric) => sum + metric.weight, 0);
     const valid = details.filter(metric => metric.valid).reduce((sum, metric) => sum + metric.weight, 0);
     const coverage = applicable ? 100 * valid / applicable : 0;
-    const eligible = coverage >= 70 && details[0].valid;
-    const value = eligible ? Math.round(10 * Math.max(1, 10 * details.reduce((sum, metric) => sum + (metric.points ?? 0), 0) / valid)) / 10 : null;
-    const label = value === null ? 'Sem base' : value >= 8.5 ? 'Saudável' : value >= 6 ? 'Atenção' : 'Crítico';
+    const response = details.find(metric => metric.key === 'response');
+    const work = details.find(metric => metric.key === 'priorities');
+    const eligible = coverage >= 70 && response.valid && (work.valid || !work.applicable);
+    const value = eligible ? Math.round(100 * details.reduce((sum, metric) => sum + (metric.points ?? 0), 0) / valid) : null;
+    const label = value === null ? 'Sem base' : value >= 85 ? 'Saudável' : value >= 60 ? 'Atenção' : 'Crítico';
     return { value, coverage, label, details };
   }
 
@@ -148,7 +158,6 @@ const CS = (() => {
   function detect(client, index, edits) {
     const row = baseline(client, index, edits);
     if (!row) return [];
-    const prev = index > 0 ? baseline(client, index - 1, edits) : null;
     const date = weeks[index][1];
     const flags = [];
     const add = (code, evidence) => flags.push({ ...cause[code], key: code, client: client.id, date, id: [client.id, index, code].join('/'), evidence });
@@ -156,14 +165,17 @@ const CS = (() => {
     if (row.criticalFailure) add('failure', 'Foi registrada uma falha crítica ainda aberta na semana.');
     if (row.overdue > 0 && client.plan !== 'Assessoria') add('overdue', `${row.overdue} contatos acima de 60 minutos úteis na fila da semana.`);
     if (row.scoreFeedback !== null && row.scoreFeedback <= 3) add('satisfaction', `A satisfação registrada foi de ${row.scoreFeedback} em 5.`);
-    const quote = row.measures.quote;
-    if (client.plan !== 'Assessoria' && quote.state === 'count' && quote.total >= 5 && 5 * row.openQuotes > quote.total) {
-      add('quote', `${row.openQuotes} de ${quote.total} retornos venceram e seguem pendentes.`);
-    }
-    const volume = entry => entry.channels.reduce((acc, count) => acc + count, 0);
-    if (client.plan !== 'Assessoria' && prev && volume(prev) >= 5 && prev.useActions >= 5 && volume(row) >= 5 &&
-      Math.abs(volume(row) / volume(prev) - 1) <= .25 && row.useActions / prev.useActions < .6 && !row.criticalFailure && !prev.criticalFailure) {
-      add('adoption', `As ações caíram de ${prev.useActions} para ${row.useActions} com volume de contatos semelhante.`);
+    if (client.plan !== 'Assessoria') {
+      const work = row.measures.priorities;
+      const kanban = row.measures.kanban;
+      if (work.state === 'count' && work.total >= 5 && row.openPriorities != null && 5 * row.openPriorities > work.total) {
+        add('quote', `${row.openPriorities} de ${work.total} ações comerciais devidas seguem abertas após o prazo.`);
+      }
+      if (!row.criticalFailure && kanban.state === 'count' && kanban.total >= 5 && 10 * kanban.done < 7 * kanban.total) {
+        add('adoption', `${kanban.total - kanban.done} de ${kanban.total} oportunidades ficaram com etapa desatualizada.`);
+      }
+      if (row.patioLate > 0) add('patio', `${row.patioLate} agendamentos com desfecho vencido.`);
+      if (row.aftercareLate > 0) add('aftercare', `${row.aftercareLate} pós-vendas previstos ainda pendentes após o prazo.`);
     }
     return flags.sort((left, right) => priorities[left.priority] - priorities[right.priority]);
   }
@@ -177,10 +189,15 @@ const CS = (() => {
       .filter(alert => !activeIds.has(alert.id) && alert.date === asOf)
       .map(alert => {
         const row = edits?.[alert.client];
+        const work = row?.measures.priorities;
+        const kanban = row?.measures.kanban;
         const unverified = (alert.key === 'satisfaction' && row?.scoreFeedback == null) ||
-          (alert.key === 'quote' && (row?.measures.quote.state !== 'count' ||
-            (row.measures.quote.total < 5 && row.openQuotes > 0))) ||
-          (alert.key === 'adoption' && row?.criticalFailure);
+          (alert.key === 'overdue' && row?.overdue == null) ||
+          (alert.key === 'quote' && (work?.state !== 'count' || row.openPriorities == null ||
+            (work.total < 5 && row.openPriorities > 0))) ||
+          (alert.key === 'adoption' && (row?.criticalFailure || kanban?.state !== 'count' || kanban.total < 5)) ||
+          (alert.key === 'patio' && row?.patioLate == null) ||
+          (alert.key === 'aftercare' && row?.aftercareLate == null);
         return { ...alert, cleared: !unverified, unverified: !!unverified };
       });
     return [...active, ...updated];
@@ -222,6 +239,6 @@ const CS = (() => {
     };
   }
 
-  return { weeks, latest, asOf, metrics, seed, clients, cause, roles, firstActions, priorities, baseline, score, alertList, portfolio, aggregate };
+  return { weeks, latest, asOf, stages, areas, metrics, seed, clients, cause, roles, firstActions, priorities, baseline, score, alertList, portfolio, aggregate };
 })();
 if (typeof module !== 'undefined') module.exports = CS;

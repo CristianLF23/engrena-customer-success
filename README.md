@@ -1,7 +1,8 @@
 # Customer Success da Engrena
 
-Dashboard de demonstração para acompanhar o uso do ChatEngrena, a satisfação, o risco de cancelamento e as intervenções da equipe de Customer Success. A base contém oito oficinas fictícias e quatro semanas de exemplo.
+Dashboard de demonstração para acompanhar a saúde operacional de 0 a 100, as prioridades de atendimento, o Kanban, a satisfação e o risco de cancelamento. A base contém oito oficinas fictícias e quatro semanas de exemplo.
 
+- [Abrir a demonstração no navegador](https://cristianlf23.github.io/engrena-customer-success-demo/).
 - [Abrir o arquivo do dashboard no repositório](engrena/customer-success/output/dashboard/Dashboard%20Customer%20Success%20Engrena.html). Baixe o HTML pelo botão de download do GitHub e abra no navegador.
 - [Documentação técnica para implementação](DOCUMENTACAO-TECNICA.md). Inclui todas as fórmulas, contrato dos dados, regras de alertas, resultados esperados e orientações para ligar o painel às fontes reais.
 - [Código-fonte](engrena/customer-success/source/dashboard). O HTML entregue é autônomo, pode ser aberto sem conexão e usa armazenamento local no navegador.
@@ -23,4 +24,4 @@ node engrena/customer-success/source/dashboard/build.cjs
 
 O build reúne a estrutura HTML, o CSS, o modelo, o JavaScript da interface e o SVG da Engrena incluído aqui. Ele grava o HTML em `engrena/customer-success/output/dashboard/`. Para a demonstração, basta abrir o HTML entregue.
 
-SHA-256 do HTML aprovado: `820b53623dfb9daef5763b6f7a29287d24e9fcba050504d7ed35758b750a4eb3`.
+SHA-256 do HTML da demonstração: `8d122312e7afef71373c7a4fe67a054207404c17e7daf9a701c92eae0d2f3063`.

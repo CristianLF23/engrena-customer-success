@@ -2,7 +2,7 @@ const workspace = document.querySelector('#workspace');
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#dialog');
 const dialogContent = document.querySelector('#dialog-content');
-const storeKey = 'engrena-customer-success-demo-v1';
+const storeKey = 'engrena-customer-success-demo-v2';
 const number = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat('pt-BR');
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -25,17 +25,22 @@ let { edits, interventions, seen } = persistent;
 let index = CS.latest;
 let currentView = 'overview';
 let clientId = '';
+let detailSection = 'conversas';
+const detailSections = { conversas: 'Conversas', kanban: 'Kanban', prioridades: 'Prioridades', patio: 'Agenda e pátio', resultados: 'Resultados' };
 let priorView = 'clients';
 let noticeTimer;
 let modalSource;
-const defaultFilters = { search: '', label: '', plan: '', risk: '', sort: 'risk', tenure: '', action: '', priority: '', alertClient: '', alertType: '', alertState: 'Ativos' };
+const defaultFilters = { search: '', label: '', plan: '', risk: '', sort: 'risk', tenure: '', action: '', priority: '', alertArea: '', alertClient: '', alertType: '', alertState: 'Ativos' };
 let filters = { ...defaultFilters };
 
 function loadStorage() {
   const empty = { edits: {}, interventions: structuredClone(CS.firstActions), seen: {} };
   try {
     const raw = JSON.parse(localStorage.getItem(storeKey));
-    return raw && Array.isArray(raw.interventions) && raw.edits && raw.seen ? raw : empty;
+    if (raw && Array.isArray(raw.interventions) && raw.edits && raw.seen) return raw;
+    const previous = JSON.parse(localStorage.getItem('engrena-customer-success-demo-v1'));
+    if (Array.isArray(previous?.interventions)) empty.interventions = previous.interventions;
+    return empty;
   } catch {
     return empty;
   }
@@ -90,7 +95,8 @@ function chart(id, values, kind = 'portfolio') {
   const top = 19;
   const bottom = 149;
   const x = i => left + (right - left) * i / (CS.weeks.length - 1);
-  const y = value => bottom - value / 10 * (bottom - top);
+  const y = value => bottom - value / 100 * (bottom - top);
+  const format = kind === 'client' ? n : decimal;
   const points = values.flatMap((value, i) => value === null ? [] : [{ value, i, x: x(i), y: y(value) }]);
   const contiguous = points.length > 1 && points[points.length - 1].i - points[0].i + 1 === points.length;
   let d = '';
@@ -98,11 +104,11 @@ function chart(id, values, kind = 'portfolio') {
     d += `${i > 0 && points[i - 1].i === point.i - 1 ? 'L' : 'M'} ${point.x} ${point.y} `;
   });
   const selected = points.find(point => point.i === index);
-  const grid = [10, 7.5, 5, 2.5, 0].map(value => `<line class="grid" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 10}" y="${y(value) + 4}" text-anchor="end">${value.toLocaleString('pt-BR')}</text>`).join('');
+  const grid = [100, 75, 50, 25, 0].map(value => `<line class="grid" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 10}" y="${y(value) + 4}" text-anchor="end">${value.toLocaleString('pt-BR')}</text>`).join('');
   const controls = points.map(point => {
     const active = point.i === index;
-    return `<g class="chart-trigger ${active ? 'current' : ''}" role="button" tabindex="0" aria-pressed="${active}" aria-label="Semana ${CS.weeks[point.i][2]}, nota ${decimal(point.value)}" data-action="week" data-value="${point.i}">
-      <title>${CS.weeks[point.i][2]} · ${decimal(point.value)}</title>
+    return `<g class="chart-trigger ${active ? 'current' : ''}" role="button" tabindex="0" aria-pressed="${active}" aria-label="Semana ${CS.weeks[point.i][2]}, nota ${format(point.value)}" data-action="week" data-value="${point.i}">
+      <title>${CS.weeks[point.i][2]} · ${format(point.value)}</title>
       <circle cx="${point.x}" cy="${point.y}" r="20" fill="transparent"/>
       <circle class="point-halo" cx="${point.x}" cy="${point.y}" r="11"/>
       <circle class="point" cx="${point.x}" cy="${point.y}" r="5.5"/>
@@ -123,7 +129,7 @@ function chart(id, values, kind = 'portfolio') {
           <text x="${x(i)}" y="174" text-anchor="middle" class="chart-short${selectedClass}">${short}</text>`;
       }).join('')}</g>
       ${controls}</svg>` : '<p class="empty">A série ainda não tem notas calculáveis.</p>'}
-    <div class="chart-foot"><span>${weekLabel(index)}</span><strong>${values[index] === null ? 'Sem base na semana' : `Nota ${decimal(values[index])} de 10`}</strong></div>
+    <div class="chart-foot"><span>${weekLabel(index)}</span><strong>${values[index] === null ? 'Sem base na semana' : `Nota ${format(values[index])} de 100`}</strong></div>
   </div>`;
 }
 
@@ -145,17 +151,17 @@ function overview() {
   const overdue = interventions.filter(item => item.date <= CS.weeks[index][1] && item.due < CS.weeks[index][1] && (!item.closed || item.closed > CS.weeks[index][1])).length;
   return `${page('Visão geral', 'Acompanhe a carteira e priorize as próximas intervenções.')}
   <div class="kpis">
-    ${kpi('Clientes ativos', totals.count, `${totals.rated} com nota de adoção`)}
-    ${kpi('Adoção média', decimal(totals.avg), deltaCopy)}
+    ${kpi('Clientes ativos', totals.count, `${totals.rated} com nota de saúde operacional`)}
+    ${kpi('Saúde operacional média', totals.avg == null ? 'Sem base' : `${decimal(totals.avg)} de 100`, deltaCopy)}
     ${kpi('Alertas pendentes', totals.alerts, `${active.filter(item => item.priority === 'Crítica').length} de prioridade crítica`)}
     ${kpi('Receita mensal em risco', reais(totals.monthly), `${totals.atRisk} contratos com risco alto`, 'risk')}
   </div>
   <div class="pair">
-    <section class="panel">${panelHead('Evolução da adoção', 'Média das oficinas com nota calculável.')}${chart('portfolio-chart', history)}</section>
+    <section class="panel">${panelHead('Evolução da saúde operacional', 'Média das oficinas com nota calculável.')}${chart('portfolio-chart', history)}</section>
     <section class="panel">${panelHead('Saúde da carteira', totals.rated ? `${Math.round(totals.healthy * 100 / totals.rated)}% saudáveis entre as ${totals.rated} oficinas com nota.` : 'Sem oficinas com nota na semana.')}${distribution(totals)}</section>
   </div>
   <div class="overview-bottom">
-    <section class="panel mobile-priority">${panelHead('Prioridades da semana', '', button('view', 'Ver alertas', 'alerts', 'quiet'))}
+    <section class="panel mobile-priority">${panelHead('Prioridades da semana', '', button('view', 'Ver prioridades', 'alerts', 'quiet'))}
       ${shortlist.length ? `<ul class="action-list">${shortlist.map(item => `<li>${tag(item.priority)}<div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(catalog[item.client].name)}</small></div><small>${escapeHtml(item.action)}</small>${button('alert-focus', 'Abrir', item.id, 'link-button')}</li>`).join('')}</ul>` : '<p class="empty">Nenhum alerta ativo nesta semana.</p>'}
     </section>
     <section class="panel next-panel">
@@ -168,7 +174,7 @@ function overview() {
 }
 
 function selectFilter(key, label, values) {
-  return `<label class="field">${label}<select data-filter="${key}">${choices(values, filters[key])}</select></label>`;
+  return `<label class="field">${label}<select aria-label="${escapeHtml(label)}" data-filter="${key}">${choices(values, filters[key])}</select></label>`;
 }
 
 function filteredClients() {
@@ -197,12 +203,12 @@ function clientTable() {
   const riskSort = filters.sort === 'risk' ? 'other' : 'none';
   const nameSort = filters.sort === 'name' ? 'ascending' : 'none';
   return list.length ? `<div class="table-wrap" role="region" tabindex="0" aria-label="Tabela da carteira com rolagem horizontal se necessário"><table aria-label="Oficinas monitoradas">
-      <thead><tr><th scope="col" aria-sort="${nameSort}">Oficina</th><th scope="col" aria-sort="${numericSort}">Adoção</th><th scope="col">Saúde</th><th scope="col">Satisfação</th><th scope="col" aria-sort="${riskSort}">Risco</th><th scope="col">Alertas</th><th scope="col">Próxima ação</th></tr></thead><tbody>
+      <thead><tr><th scope="col" aria-sort="${nameSort}">Oficina</th><th scope="col" aria-sort="${numericSort}">Nota de 0 a 100</th><th scope="col">Saúde</th><th scope="col">Satisfação</th><th scope="col" aria-sort="${riskSort}">Risco</th><th scope="col">Alertas</th><th scope="col">Próxima ação</th></tr></thead><tbody>
       ${list.map(client => {
         const pending = interventions.filter(item => item.client === client.id && item.date <= CS.weeks[index][1] && (!item.closed || item.closed > CS.weeks[index][1])).sort((a, b) => a.due.localeCompare(b.due))[0];
         const next = pending?.text || client.alerts[0]?.action || client.next;
         return `<tr><td>${button('client', client.name, client.id, 'client-link')}<small>${escapeHtml(client.plan)} · ${escapeHtml(client.owner)}</small><small>Desde ${date(client.since)}</small></td>
-         <td><strong>${client.adoption.value == null ? 'n/d' : decimal(client.adoption.value)}</strong>${client.adoption.coverage !== null ? `<small>${Math.round(client.adoption.coverage)}% de cobertura</small>` : ''}</td>
+         <td><strong>${client.adoption.value == null ? 'n/d' : n(client.adoption.value)}</strong>${client.adoption.coverage !== null ? `<small>${Math.round(client.adoption.coverage)}% de cobertura</small>` : ''}</td>
          <td>${tag(client.adoption.label)}</td><td>${client.row?.scoreFeedback == null ? 'n/d' : `${client.row.scoreFeedback} de 5`}</td>
          <td>${tag(client.risk)}</td><td>${client.alerts.length}</td><td>${escapeHtml(next)}<small>${escapeHtml(client.row?.lastNote || 'Semana sem dados')}</small></td></tr>`;
       }).join('')}</tbody></table></div><div class="table-result" role="status">${list.length} oficinas com os filtros atuais</div>` :
@@ -210,7 +216,7 @@ function clientTable() {
 }
 
 function clientsView() {
-  return `${page('Carteira de clientes', 'Revise a operação por oficina e acompanhe as ações em aberto.')}
+  return `${page('Operação por oficina', 'Confira as conversas, o Kanban e as ações em aberto de cada oficina.')}
   <section class="panel">${panelHead('Oficinas monitoradas')}
     <div class="filter-row">
       <label class="field search">Buscar oficina<input type="search" data-filter="search" value="${escapeHtml(filters.search)}" placeholder="Digite o nome da oficina"></label>
@@ -225,20 +231,20 @@ function clientsView() {
   </section>`;
 }
 
-function alertCard(alert) {
+function alertCard(alert, showOffice = true) {
   const status = alertStatus(alert);
   const linked = interventions.filter(item => item.alert === alert.id);
   const owner = linked.find(item => item.status !== 'Resolvido');
   return `<li class="alert-card" data-alert-id="${escapeHtml(alert.id)}" tabindex="-1">
     <div class="row">${tag(alert.priority)}${tag(status)}</div>
     <h3>${escapeHtml(alert.title)}</h3>
-    <p><strong>${escapeHtml(catalog[alert.client].name)}</strong> · Semana até ${date(alert.date)} · ${escapeHtml(alert.metric)}</p>
+    <p><strong>${escapeHtml(catalog[alert.client].name)}</strong> · ${escapeHtml(alert.area)} · Semana até ${date(alert.date)} · ${escapeHtml(alert.metric)}</p>
     <p>${escapeHtml(alert.cleared ? 'A atualização da base da demonstração normalizou este sinal.' : alert.evidence)}</p>
     ${alert.unverified ? '<p>A base atual não permite confirmar a resolução. Confira a fonte antes de concluir.</p>' : ''}
     ${!alert.cleared ? `<p><strong>Ação sugerida</strong> ${escapeHtml(alert.action)}</p>` : ''}
     ${owner ? `<p><strong>${escapeHtml(owner.role)}</strong> · Prazo ${date(owner.due)}</p>` : ''}
     <footer>
-       ${button('client', 'Abrir oficina', alert.client, 'quiet')}
+       ${showOffice ? button('client', 'Abrir oficina', alert.client, 'quiet') : ''}
        ${index === CS.latest && !alert.cleared ? button(owner ? 'edit-intervention' : 'register-alert', owner ? 'Acompanhar ação' : 'Registrar ação', owner ? owner.id : alert.id) : ''}
     </footer></li>`;
 }
@@ -246,18 +252,20 @@ function alertCard(alert) {
 function alertsView() {
   const available = listAlerts().filter(alert =>
     (!filters.priority || filters.priority === alert.priority) &&
+    (!filters.alertArea || filters.alertArea === alert.area) &&
     (!filters.alertClient || filters.alertClient === alert.client) &&
     (!filters.alertType || filters.alertType === alert.key) &&
     (!filters.alertState || (filters.alertState === 'Ativos' ? !alert.cleared : alertStatus(alert) === filters.alertState)));
-  return `${page('Central de alertas', 'Confira o que disparou cada alerta e encaminhe a ação para a função responsável.')}
+  return `${page('Prioridades da carteira', 'Veja os sinais de cada área e encaminhe a ação para a função responsável.')}
   <section class="panel">${panelHead('Alertas da semana')}
     <div class="filter-row">
     ${selectFilter('priority', 'Prioridade', [['', 'Todas'], 'Crítica', 'Alta', 'Média'])}
+    ${selectFilter('alertArea', 'Área', [['', 'Todas'], ...CS.areas])}
     ${selectFilter('alertClient', 'Oficina', [['', 'Todas'], ...portfolio().map(c => [c.id, c.name])])}
     ${selectFilter('alertType', 'Tipo de alerta', [['', 'Todos'], ...Object.entries(CS.cause).map(([key, item]) => [key, item.title])])}
     ${selectFilter('alertState', 'Situação', [['Ativos', 'Ativos'], ['', 'Todos'], 'Em aberto', 'Em andamento', 'A verificar', 'Normalizado'])}
     </div>
-    <div class="inside">${available.length ? `<ul class="alert-list">${available.map(alertCard).join('')}</ul>` : '<p class="empty">Não há alertas para os filtros escolhidos.</p>'}</div>
+    <div class="inside">${available.length ? `<ul class="alert-list">${available.map(alert => alertCard(alert)).join('')}</ul>` : '<p class="empty">Não há alertas para os filtros escolhidos.</p>'}</div>
   </section>`;
 }
 
@@ -273,8 +281,8 @@ function interventionCard(item) {
 }
 
 function metricTable(adoption) {
-  if (!adoption.details.length) return '<p class="empty">A pontuação de adoção é calculada para oficinas com ChatEngrena e base disponível.</p>';
-  return `<div class="table-wrap" role="region" tabindex="0" aria-label="Tabela de indicadores de adoção"><table class="metrics-table">
+  if (!adoption.details.length) return '<p class="empty">A saúde operacional é calculada para oficinas com ChatEngrena e base disponível.</p>';
+  return `<div class="table-wrap" role="region" tabindex="0" aria-label="Tabela de indicadores de saúde operacional"><table class="metrics-table">
     <thead><tr><th scope="col">Indicador</th><th scope="col">Observado</th><th scope="col">Meta</th><th scope="col">Peso</th><th scope="col">Pontos</th></tr></thead>
     <tbody>${adoption.details.map(item => `<tr>
       <td><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.meaning)}</small></td>
@@ -287,9 +295,15 @@ function statList(rows) {
   return `<dl class="summary-metrics">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
+function measureText(row, key) {
+  const entry = row?.measures[key];
+  if (entry?.state !== 'count') return 'Indisponível';
+  return entry.total === 0 ? 'Sem oportunidade' : `${n(entry.done)} de ${n(entry.total)}`;
+}
+
 function detailView() {
   const client = portfolio().find(item => item.id === clientId);
-  if (!client) return `${page('Oficina sem dados no período', 'Selecione uma semana posterior à entrada da oficina.')}${button('view', 'Voltar à carteira', 'clients')}`;
+  if (!client) return `${page('Oficina sem dados no período', 'Selecione uma semana posterior à entrada da oficina.')}${button('view', 'Voltar à operação', 'clients')}`;
   const row = client.row;
   const score = client.adoption;
   const records = interventions.filter(item => item.client === client.id && item.date <= CS.weeks[index][1]).sort((a, b) => b.date.localeCompare(a.date));
@@ -297,52 +311,64 @@ function detailView() {
   const history = CS.weeks.map((_, i) => CS.score(client, CS.baseline(client, i, edits)).value);
   const feedback = CS.weeks.slice(0, index + 1).map((week, i) => [week[2], CS.baseline(client, i, edits)?.scoreFeedback]).filter(([, rating]) => rating != null);
   const count = row?.channels.reduce((sum, amount) => sum + amount, 0);
-  const stats = row ? [
+  const conversationStats = row ? [
     ['Contatos recebidos', n(count)],
     ['Google', n(row.channels[0])], ['Meta', n(row.channels[1])], ['Outros e origem desconhecida', n(row.channels[2])],
     ['Ligações recebidas', n(row.calls?.[0])], ['Ligações atendidas', n(row.calls?.[1])],
     ['Ligações não atendidas', n(row.calls ? row.calls[0] - row.calls[1] : null)], ['Ligações feitas', n(row.calls?.[2])],
     ...(client.plan === 'Assessoria' ? [] : [
-      ['Atendimento efetivo', n(row.measures.service.state === 'count' ? row.measures.service.done : null)],
+      ['Respostas úteis no prazo', measureText(row, 'response')],
       ['Tempo médio de resposta', row.speedAvg == null ? 'Indisponível' : `${n(row.speedAvg)} min`],
-      ['Orçamentos enviados', n(row.quotes)], ['Agendamentos criados', n(row.booked)],
-      ['Contatos da semana que agendaram', row.linkedBookings == null || count === 0 ? 'Indisponível' : `${row.linkedBookings} de ${count} (${Math.round(row.linkedBookings * 100 / count)}%)`],
-      ['Serviços com registro e valor', n(row.measures.record.state === 'count' ? row.measures.record.done : null)],
-      ['Valor registrado pela oficina', reais(row.value)],
     ]),
   ] : [];
+  const available = row && client.plan !== 'Assessoria';
+  const noOperation = '<p>Dados operacionais indisponíveis nesta semana.</p>';
+  const sections = {
+    conversas: () => `<div class="pair">
+        <section class="panel">${panelHead('Indicadores de saúde operacional', 'Confira a base e o peso de cada indicador.')}${metricTable(score)}</section>
+        <section class="panel">${panelHead('Histórico da nota')}${chart('detail-chart', history, 'client')}</section>
+      </div>
+      <section class="panel panel-pad section-gap"><h2>Demanda e atendimento</h2><p>Contatos por origem identificada. Ligações têm contagem própria.</p>${conversationStats.length ? statList(conversationStats) : noOperation}</section>`,
+    kanban: () => `<section class="panel panel-pad"><h2>Etapas do funil</h2>
+      <p>Este exemplo usa as etapas do quadro consultado. Cada oficina pode configurar seu funil.</p>
+      ${available ? statList([['Cards coerentes com o próximo passo', measureText(row, 'kanban')], ['Total de cards no quadro', row.stageCounts ? n(row.stageCounts.reduce((sum, amount) => sum + amount, 0)) : 'Indisponível']]) : noOperation}
+      ${available && row.stageCounts ? `<h3>Cards por etapa no fim da semana</h3>${statList(CS.stages.map((stage, i) => [stage, n(row.stageCounts[i])]))}` : ''}</section>`,
+    prioridades: () => `<section class="panel panel-pad"><h2>Pendências por área</h2>
+      <p>O painel reúne situações para revisar na fila de Prioridades e confirmar na conversa ou no card.</p>
+      ${available ? statList([['Ações comerciais no prazo', measureText(row, 'priorities')], ['Atendimento · Sem resposta há mais de 60 min úteis', n(row.overdue)], ['Atendimento · Ações comerciais vencidas', n(row.openPriorities)], ['Pátio · Desfechos em atraso', n(row.patioLate)], ['Pós-venda · Envios em atraso', n(row.aftercareLate)]]) : noOperation}</section>
+      <div class="pair section-gap priority-pair">
+        <section class="panel">${panelHead('Sinais para Customer Success')}<div class="inside">
+        ${alerts.length ? `<ul class="alert-list">${alerts.map(alert => alertCard(alert, false)).join('')}</ul>` : '<p class="empty">Nenhum alerta acionado nesta semana.</p>'}</div></section>
+        <section class="panel">${panelHead('Intervenções registradas', '', index === CS.latest ? button('register', 'Nova intervenção', client.id, 'button') : '')}
+        <div class="inside">${records.length ? `<ul class="intervention-list">${records.map(interventionCard).join('')}</ul>` : '<p class="empty">Nenhuma intervenção registrada até esta semana.</p>'}</div></section>
+      </div>`,
+    patio: () => `<section class="panel panel-pad"><h2>Agenda e pátio</h2>
+      <p>Confira presença, falta, reagendamento e o registro do desfecho de cada visita.</p>
+      ${available ? statList([['Agendamentos criados', n(row.booked)], ['Contatos da semana que agendaram', row.linkedBookings == null || count === 0 ? 'Indisponível' : `${row.linkedBookings} de ${count} (${Math.round(row.linkedBookings * 100 / count)}%)`], ['Desfechos atualizados no prazo', measureText(row, 'patio')], ['Desfechos em atraso', n(row.patioLate)]]) : noOperation}</section>`,
+    resultados: () => `<div class="pair"><section class="panel panel-pad"><h2>Resultados registrados</h2>
+      <p>O valor depende do registro de execução e serviço pela oficina.</p>
+      ${available ? statList([['Orçamentos enviados', n(row.quotes)], ['Fechamentos documentados', measureText(row, 'closure')], ['Valor registrado pela oficina', reais(row.value)], ['Envios de pós-venda em atraso', n(row.aftercareLate)]]) : noOperation}</section>
+      <section class="panel panel-pad"><h2>Satisfação da oficina</h2><p>${escapeHtml(row?.feedbackNote || 'Sem comentário registrado na semana.')}</p>
+      ${feedback.length ? statList(feedback.map(([period, rating]) => [period, `${rating} de 5`])) : '<p>Sem avaliação registrada até esta semana.</p>'}
+      <details class="details-box"><summary>Responsáveis e próxima ação</summary><p>Engrena: função de Customer Success. Oficina: ${escapeHtml(client.owner)}.</p><p>${escapeHtml(client.alerts[0]?.action || client.next)}</p></details></section></div>`,
+  };
   return `
-    <div class="row no-print">${button('view', priorView === 'alerts' ? 'Voltar aos alertas' : 'Voltar à carteira', priorView, 'quiet')}</div>
+    <div class="row no-print">${button('view', priorView === 'alerts' ? 'Voltar às prioridades' : 'Voltar à operação', priorView, 'quiet')}</div>
     <div class="pagehead">
       <div class="detail-top"><div><p class="eyebrow">${escapeHtml(client.plan)} · ${escapeHtml(client.phase)}</p><h1>${escapeHtml(client.name)}</h1>
       <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p>
       <p class="help">Contato de demonstração · ${client.id}@exemplo.invalid</p></div></div>${interval()}
     </div>
     <div class="kpis">
-      ${kpi('Nota de adoção', score.value == null ? 'n/d' : decimal(score.value), score.label)}
+      ${kpi('Saúde operacional', score.value == null ? score.label : `${n(score.value)} de 100`, score.value == null ? '' : score.label)}
       ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, 'Peso dos indicadores válidos')}
       ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, 'Avaliação da oficina')}
       ${kpi('Risco de cancelamento', client.risk, `${client.alerts.length} alertas ativos na semana`, client.risk === 'Alto' ? 'risk' : '')}
     </div>
-    <div class="pair">
-      <section class="panel">${panelHead('Indicadores de adoção', 'Confira a base usada em cada indicador.', index === CS.latest ? button('edit-data', 'Editar simulação', client.id) : '')}${metricTable(score)}</section>
-      <section class="panel">${panelHead('Histórico de adoção')}${chart('detail-chart', history, 'client')}</section>
-    </div>
-    <div class="pair">
-      <section class="panel panel-pad"><h2>Demanda e resultados</h2><p>Contatos por origem identificada. Ligações ficam em uma contagem própria. Valores refletem os registros da oficina.</p>${stats.length ? statList(stats) : '<p>Semana sem dados.</p>'}</section>
-      <section class="panel panel-pad"><h2>Satisfação e contexto</h2><p>${escapeHtml(row?.feedbackNote || 'Sem comentário registrado na semana.')}</p>
-       ${feedback.length ? statList(feedback.map(([period, rating]) => [period, `${rating} de 5`])) : '<p>Sem avaliação registrada até esta semana.</p>'}
-       <details class="details-box"><summary>Responsáveis e próxima ação</summary><p>Engrena: função de Customer Success. Oficina: ${escapeHtml(client.owner)}.</p><p>${escapeHtml(client.alerts[0]?.action || client.next)}</p></details>
-      </section>
-    </div>
-    <div class="pair">
-      <section class="panel">${panelHead('Intervenções registradas', '', index === CS.latest ? button('register', 'Nova intervenção', client.id, 'button') : '')}
-        <div class="inside">${records.length ? `<ul class="intervention-list">${records.map(interventionCard).join('')}</ul>` : '<p class="empty">Nenhuma intervenção registrada até esta semana.</p>'}</div>
-      </section>
-      <section class="panel">${panelHead('Alertas da oficina')}<div class="inside">
-        ${alerts.length ? `<ul class="alert-list">${alerts.map(alertCard).join('')}</ul>` : '<p class="empty">Nenhum alerta acionado nesta semana.</p>'}</div>
-      </section>
-    </div>`;
+    <div class="detail-controls"><nav class="detail-tabs" aria-label="Áreas da oficina">
+      ${Object.entries(detailSections).map(([key, label]) => `<button type="button" data-action="detail-section" data-value="${key}" aria-pressed="${detailSection === key}">${label}</button>`).join('')}</nav>
+      ${index === CS.latest ? button('edit-data', 'Editar simulação', client.id) : ''}</div>
+    ${sections[detailSection]()}`;
 }
 
 function reportData() {
@@ -371,7 +397,7 @@ function reportData() {
   const delta = curr.avg !== null && back?.avg != null ? Math.round((curr.avg - back.avg) * 10) / 10 : null;
   const variation = delta === null ? 'período sem comparação anterior' : delta === 0 ? 'estável frente à semana anterior' :
     `${delta > 0 ? 'alta' : 'queda'} de ${decimal(Math.abs(delta))} ponto${Math.abs(delta) === 1 ? '' : 's'} frente à semana anterior`;
-  const summary = `A carteira tem ${curr.count} oficinas monitoradas${curr.rated ? ` e adoção média de ${decimal(curr.avg)} entre ${curr.rated} com nota, ${variation}` : ' em uma semana sem base para nota média'}. ${curr.atRisk ? `${curr.atRisk} contrato${curr.atRisk === 1 ? '' : 's'} com risco alto, somando ${reais(curr.monthly)} de mensalidades expostas.` : 'Nenhum contrato com risco alto sinalizado na semana.'}`;
+  const summary = `A carteira tem ${curr.count} oficinas monitoradas${curr.rated ? ` e saúde operacional média de ${decimal(curr.avg)} de 100 entre ${curr.rated} com nota, ${variation}` : ' em uma semana sem base para nota média'}. ${curr.atRisk ? `${curr.atRisk} contrato${curr.atRisk === 1 ? '' : 's'} com risco alto, somando ${reais(curr.monthly)} de mensalidades expostas.` : 'Nenhum contrato com risco alto sinalizado na semana.'}`;
   const movement = entry => `${entry.name} passou de ${decimal(entry.prior)} para ${decimal(entry.now)}`;
   const context = [
     ['Distribuição da carteira', [`${curr.healthy} saudáveis, ${curr.attention} em atenção, ${curr.critical} críticos, ${curr.pending} sem base e ${curr.na} sem aplicação da nota.`]],
@@ -398,7 +424,7 @@ function reportsView() {
       ${lines.length > 1 ? `<ul class="report-list">${lines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` :
       `<p>${escapeHtml(lines[0] || 'Sem ocorrências na semana.')}</p>`}</div>`).join('')}
   </section>
-  <section class="panel section-gap">${panelHead('Histórico da adoção média')}${chart('report-chart', report.avg)}</section>`;
+  <section class="panel section-gap">${panelHead('Histórico da saúde operacional média')}${chart('report-chart', report.avg)}</section>`;
 }
 
 function exportReport() {
@@ -406,7 +432,7 @@ function exportReport() {
   const history = CS.weeks.slice(0, index + 1).map((_, i) => `${weekLabel(i)} · ${decimal(avg[i])}`).join('\n');
   const body = ['ENGRENA | CUSTOMER SUCCESS', `Resumo executivo · ${weekLabel(index)}`, 'Dados fictícios', '', summary,
     ...context.flatMap(([heading, lines]) => ['', heading, ...(lines.length ? lines : ['Sem ocorrências na semana.'])]),
-    '', 'Histórico da adoção média', history].join('\r\n');
+    '', 'Histórico da saúde operacional média', history].join('\r\n');
   const url = URL.createObjectURL(new Blob(['\uFEFF', body], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
@@ -459,9 +485,10 @@ function modal(title, body, trigger) {
 
 function method(trigger) {
   modal('Metodologia de acompanhamento', `
-    <p><strong>Pontuação de 1 a 10.</strong> Para cada indicador com pelo menos cinco casos, divida a taxa observada pela meta e limite o resultado a 100%. Multiplique pelo peso. Some os pontos, divida pela soma dos pesos válidos e multiplique por 10, com piso de 1.</p>
-    <p><strong>Cobertura.</strong> É a proporção do peso válido sobre o peso aplicável. Soma pelo menos 70% e exige Atendimento efetivo válido para exibir nota. Base ausente ou com 1 a 4 casos fica pendente. Zero oportunidades comprovadas sai da base aplicável.</p>
-    <p><strong>Faixas.</strong> Saudável a partir de 8,5. Atenção de 6,0 a 8,4. Crítico abaixo de 6,0. A primeira casa decimal determina a faixa. Assessoria sem ChatEngrena acompanha demanda, entregas, satisfação e risco.</p>
+    <p><strong>Pontuação de 0 a 100.</strong> Divida a taxa observada pela meta, limite a 100% e multiplique pelo peso. Some os pontos, divida pela soma dos pesos válidos e multiplique por 100. Arredonde para o inteiro mais próximo.</p>
+    ${statList(CS.metrics.map(metric => [metric.name, `Peso ${metric.weight} · Meta ${metric.goal}%`]))}
+    <p><strong>Cobertura.</strong> A nota exige 70% do peso aplicável, resposta válida e prioridades comerciais válidas quando aplicáveis. Indicadores com dados ausentes ou menos de cinco casos ficam pendentes. Zero oportunidades comprovadas retira o indicador da base aplicável.</p>
+    <p><strong>Faixas.</strong> Saudável de 85 a 100. Atenção de 60 a 84. Crítico de 0 a 59. Assessoria sem ChatEngrena acompanha demanda, satisfação e risco.</p>
     <p><strong>Prazos iniciais.</strong> Resposta humana em 15 minutos úteis desde a entrada ou a transferência. Para a IA, use 5 minutos durante o período em que está configurada para atender. Contatos que ultrapassam 60 minutos úteis geram alerta na fila aplicável.</p>
     <p><strong>Risco alto.</strong> Intenção de cancelar, falha crítica aberta ou avaliação de 3 ou menos. A receita em risco soma as mensalidades fictícias da Engrena desses contratos. A satisfação e os valores que a oficina registrou aparecem separadamente.</p>
     <p><strong>Demonstração local.</strong> Você pode editar a semana de 16 a 22 de novembro. As alterações ficam neste navegador quando o armazenamento local está disponível. As semanas anteriores preservam os dados de origem.</p>`, trigger);
@@ -480,9 +507,11 @@ function editData(id, trigger) {
         <label class="field">Executados<input aria-label="${escapeHtml(metric.name)} executados" type="number" min="0" max="1000000" step="1" name="${metric.key}Done" value="${entry.state === 'missing' ? '' : entry.done}"></label>
         <label class="field">Elegíveis<input aria-label="${escapeHtml(metric.name)} elegíveis" type="number" min="0" max="1000000" step="1" name="${metric.key}Total" value="${entry.state === 'missing' ? '' : entry.total}"></label></div>`;
     }).join('')}
-    <label class="field">Contatos com mais de 60 minutos úteis sem resposta<input type="number" name="overdue" min="0" max="1000000" required value="${row.overdue}"></label>
-    <label class="field">Retornos de orçamento vencidos e ainda pendentes<input type="number" name="openQuotes" min="0" max="1000000" required value="${row.openQuotes}"></label>
-    <label class="field">Ações operacionais na semana<input type="number" name="useActions" min="0" max="1000000" required value="${row.useActions}"></label>`;
+    <p class="help">Deixe um estoque de pendências vazio quando o dado estiver indisponível.</p>
+    <label class="field">Contatos com mais de 60 minutos úteis sem resposta<input type="number" name="overdue" min="0" max="1000000" value="${row.overdue ?? ''}"></label>
+    <label class="field">Ações comerciais vencidas da semana ainda abertas<input type="number" name="openPriorities" min="0" max="1000000" value="${row.openPriorities ?? ''}"></label>
+    <label class="field">Desfechos de pátio em atraso<input type="number" name="patioLate" min="0" max="1000000" value="${row.patioLate ?? ''}"></label>
+    <label class="field">Envios de pós-venda em atraso<input type="number" name="aftercareLate" min="0" max="1000000" value="${row.aftercareLate ?? ''}"></label>`;
   modal('Editar dados da simulação', `<form id="scenario-form" data-client="${client.id}" class="edit-grid">
     ${fields}
     <label class="field">Satisfação da oficina<select name="feedback">${choices([['', 'Sem avaliação'], 1, 2, 3, 4, 5], row.scoreFeedback ?? '')}</select></label>
@@ -511,13 +540,13 @@ function storeScenario(form) {
       }
       row.measures[metric.key] = done === '' ? { state: 'missing', total: 0, done: 0 } : { state: 'count', total: Number(total), done: Number(done) };
     }
-    row.overdue = Number(values.get('overdue'));
-    row.openQuotes = Number(values.get('openQuotes'));
-    row.useActions = Number(values.get('useActions'));
-    const quote = row.measures.quote;
-    if (quote.state === 'count' && row.openQuotes > quote.total - quote.done) {
-      error.textContent = 'Os retornos vencidos em aberto não podem exceder os retornos que ficaram fora do prazo.';
-      form.elements.namedItem('openQuotes').focus();
+    for (const field of ['overdue', 'openPriorities', 'patioLate', 'aftercareLate']) {
+      row[field] = values.get(field) === '' ? null : Number(values.get(field));
+    }
+    const work = row.measures.priorities;
+    if (work.state === 'count' && row.openPriorities != null && row.openPriorities > work.total - work.done) {
+      error.textContent = 'As ações comerciais vencidas e abertas não podem exceder o total que ficou fora do prazo.';
+      form.elements.namedItem('openPriorities').focus();
       return;
     }
   } else {
@@ -613,11 +642,17 @@ document.addEventListener('click', event => {
   }
   if (action === 'client') {
     if (currentView !== 'detail') priorView = currentView === 'alerts' ? 'alerts' : 'clients';
+    detailSection = priorView === 'alerts' ? 'prioridades' : 'conversas';
     clientId = value;
     navigation('detail');
   }
+  if (action === 'detail-section' && Object.hasOwn(detailSections, value)) {
+    detailSection = value;
+    render();
+    workspace.querySelector(`[data-action="detail-section"][data-value="${value}"]`)?.focus({ preventScroll: true });
+  }
   if (action === 'alert-focus') {
-    filters = { ...filters, priority: '', alertClient: '', alertType: '', alertState: 'Ativos' };
+    filters = { ...filters, priority: '', alertArea: '', alertClient: '', alertType: '', alertState: 'Ativos' };
     navigation('alerts');
     const card = [...workspace.querySelectorAll('[data-alert-id]')].find(element => element.dataset.alertId === value);
     card?.focus();
