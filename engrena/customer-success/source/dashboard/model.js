@@ -198,7 +198,7 @@ const CS = (() => {
   }
 
   function baseline(client, index, edits) {
-    return edits?.[client.id] && index === latest ? edits[client.id] : seed[client.id][index];
+    return edits?.[client.id] && index === latest ? edits[client.id] : seed[client.id]?.[index] ?? null;
   }
 
   function detect(client, index, edits) {

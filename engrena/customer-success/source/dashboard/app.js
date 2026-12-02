@@ -21,23 +21,32 @@ const choices = (values, selected) => values.map(item => Array.isArray(item) ? o
 const button = (type, text, value = '', extra = 'button secondary') => `<button type="button" class="${extra}" data-action="${type}" data-value="${escapeHtml(value)}">${escapeHtml(text)}</button>`;
 const catalog = Object.fromEntries(CS.clients.map(client => [client.id, client]));
 const persistent = loadStorage();
-let { edits, interventions, seen } = persistent;
+let { edits, interventions, seen, newClients, goals, whatsappReplies } = persistent;
+const scheduleRecords = { ...Schedule.seed(CS.clients), ...persistent.schedules };
+for (const client of newClients) {
+  catalog[client.id] = client;
+  scheduleRecords[client.id] ??= Schedule.create(client);
+}
 let index = CS.latest;
 let currentView = 'overview';
 let clientId = '';
 let detailSection = 'nota';
-const detailSections = { nota: 'Nota de saúde', conversas: 'Conversas', kanban: 'Kanban', prioridades: 'Prioridades', patio: 'Agenda e pátio', resultados: 'Resultados' };
+const detailSections = { nota: 'Nota de saúde', cronograma: 'Cronograma', conversas: 'Conversas', ads: 'Anúncios', prioridades: 'Prioridades', patio: 'Agenda e pátio', resultados: 'Resultados', kanban: 'Kanban' };
 let priorView = 'clients';
 let noticeTimer;
 let modalSource;
-const defaultFilters = { search: '', label: '', plan: '', risk: '', sort: 'risk', tenure: '', action: '', priority: '', alertArea: '', alertClient: '', alertType: '', alertState: 'Ativos' };
+const defaultFilters = { search: '', label: '', plan: '', risk: '', sort: 'low', tenure: '', action: '', priority: '', alertArea: '', alertClient: '', alertType: '', alertState: 'Ativos' };
 let filters = { ...defaultFilters };
+let taskBucket = 'today';
+let adsChannel = '';
+let campaignId = '';
+let whatsappFilter = '';
 
 function loadStorage() {
-  const empty = { edits: {}, interventions: structuredClone(CS.firstActions), seen: {} };
+  const empty = { edits: {}, interventions: structuredClone(CS.firstActions), seen: {}, schedules: {}, newClients: [], goals: {}, whatsappReplies: {} };
   try {
     const raw = JSON.parse(localStorage.getItem(storeKey));
-    if (raw && Array.isArray(raw.interventions) && raw.edits && raw.seen) return raw;
+    if (raw && Array.isArray(raw.interventions) && raw.edits && raw.seen) return { ...empty, ...raw };
     const previous = JSON.parse(localStorage.getItem('engrena-customer-success-demo-v2') ?? localStorage.getItem('engrena-customer-success-demo-v1'));
     if (Array.isArray(previous?.interventions)) empty.interventions = previous.interventions;
     return empty;
@@ -55,14 +64,18 @@ function notify(message) {
 
 function save(message) {
   try {
-    localStorage.setItem(storeKey, JSON.stringify({ edits, interventions, seen }));
+    localStorage.setItem(storeKey, JSON.stringify({ edits, interventions, seen, newClients, schedules: scheduleRecords, goals, whatsappReplies }));
     notify(message);
   } catch {
     notify('Alteração aplicada nesta sessão. O navegador bloqueou o armazenamento local.');
   }
 }
 
-function portfolio() { return CS.portfolio(index, edits, seen); }
+function portfolio() {
+  const list = CS.portfolio(index, edits, seen);
+  if (index !== CS.latest) return list;
+  return [...list, ...newClients.map(client => ({ ...client, row: null, adoption: CS.score(client, null), alerts: [], risk: 'Em avaliação' }))];
+}
 function listAlerts() { return CS.alertList(index, edits, seen).sort((a, b) => CS.priorities[a.priority] - CS.priorities[b.priority]); }
 
 function alertStatus(alert) {
@@ -73,7 +86,7 @@ function alertStatus(alert) {
 }
 
 function interval() {
-  return `<label class="period no-print">Semana de acompanhamento<select data-period>${choices(CS.weeks.map((item, i) => [i, item[2]]).reverse(), index)}</select></label>`;
+  return `<label class="period no-print">Semana de indicadores<select data-period>${choices(CS.weeks.map((item, i) => [i, item[2]]).reverse(), index)}</select></label>`;
 }
 
 function page(title, description, actions = interval()) {
@@ -133,46 +146,6 @@ function chart(id, values, kind = 'portfolio') {
   </div>`;
 }
 
-function distribution(total) {
-  const groups = [['Saudável', total.healthy], ['Atenção', total.attention], ['Crítico', total.critical], ['Sem base', total.pending], ['Não se aplica', total.na]];
-  return `<div class="distribution">
-    <div class="segments" aria-hidden="true">${groups.filter(([, count]) => count).map(([label, count]) => `<span class="${moods[label] || 'neutral'}" style="width:${count * 100 / total.count}%"></span>`).join('')}</div>
-    ${groups.map(([label, count]) => `<div class="dist-row">${tag(label)}<strong>${count}</strong></div>`).join('')}
-  </div>`;
-}
-
-function overview() {
-  const totals = CS.aggregate(portfolio());
-  const history = CS.weeks.map((_, i) => CS.aggregate(CS.portfolio(i, edits, seen)).avg);
-  const delta = index > 0 && history[index] != null && history[index - 1] != null ? Math.round((history[index] - history[index - 1]) * 10) / 10 : null;
-  const deltaCopy = delta === null ? 'Sem comparação anterior' : `${delta > 0 ? '+' : ''}${number.format(delta)} em relação à semana anterior`;
-  const active = listAlerts().filter(entry => !entry.cleared);
-  const shortlist = active.slice(0, 4);
-  const overdue = interventions.filter(item => item.date <= CS.weeks[index][1] && item.due < CS.weeks[index][1] && (!item.closed || item.closed > CS.weeks[index][1])).length;
-  return `${page('Visão geral', 'Acompanhe a carteira e priorize as próximas intervenções.')}
-  <div class="kpis">
-    ${kpi('Clientes ativos', totals.count, `${totals.rated} com nota de saúde operacional`)}
-    ${kpi('Saúde operacional média', totals.avg == null ? 'Sem base' : `${decimal(totals.avg)} de 100`, deltaCopy)}
-    ${kpi('Alertas pendentes', totals.alerts, `${active.filter(item => item.priority === 'Crítica').length} de prioridade crítica`)}
-    ${kpi('Receita mensal em risco', reais(totals.monthly), `${totals.atRisk} contratos com risco alto`, 'risk')}
-  </div>
-  <div class="pair">
-    <section class="panel">${panelHead('Evolução da saúde operacional', 'Média das oficinas com nota calculável.')}${chart('portfolio-chart', history)}</section>
-    <section class="panel">${panelHead('Saúde da carteira', totals.rated ? `${Math.round(totals.healthy * 100 / totals.rated)}% saudáveis entre as ${totals.rated} oficinas com nota.` : 'Sem oficinas com nota na semana.')}${distribution(totals)}</section>
-  </div>
-  <div class="overview-bottom">
-    <section class="panel mobile-priority">${panelHead('Prioridades da semana', '', button('view', 'Ver prioridades', 'alerts', 'quiet'))}
-      ${shortlist.length ? `<ul class="action-list">${shortlist.map(item => `<li>${tag(item.priority)}<div><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(catalog[item.client].name)}</small></div><small>${escapeHtml(item.action)}</small>${button('alert-focus', 'Abrir', item.id, 'link-button')}</li>`).join('')}</ul>` : '<p class="empty">Nenhum alerta ativo nesta semana.</p>'}
-    </section>
-    <section class="panel next-panel">
-      <h2>Intervenções</h2>
-      <div class="summary-line"><strong>${overdue} com prazo vencido</strong><p>Revise as ações em aberto na semana selecionada.</p></div>
-      <p>A satisfação média foi de <strong>${decimal(totals.csat)}${totals.csat === null ? '' : ' de 5'}</strong> entre ${totals.surveyed} oficinas que responderam.</p>
-      ${button('view', 'Abrir relatório semanal', 'reports', 'quiet')}
-    </section>
-  </div>`;
-}
-
 function selectFilter(key, label, values) {
   return `<label class="field">${label}<select aria-label="${escapeHtml(label)}" data-filter="${key}">${choices(values, filters[key])}</select></label>`;
 }
@@ -184,15 +157,15 @@ function filteredClients() {
     const openAction = interventions.some(item => item.client === client.id && item.date <= period && (!item.closed || item.closed > period));
     const age = (Date.parse(period) - Date.parse(client.since)) / 86400000;
     return searchKey(client.name).includes(searchKey(filters.search)) &&
-      (!filters.label || client.adoption.label === filters.label) &&
+      (!filters.label || accountHealth(client).label === filters.label) &&
       (!filters.plan || client.plan === filters.plan) &&
       (!filters.risk || client.risk === filters.risk) &&
       (!filters.tenure || (filters.tenure === 'initial' ? age < 30 : age >= 30)) &&
       (!filters.action || (filters.action === 'alerts' ? client.alerts.length > 0 : openAction));
   }).sort((a, b) => {
     if (filters.sort === 'name') return a.name.localeCompare(b.name, 'pt-BR');
-    if (filters.sort === 'low') return (a.adoption.value ?? Infinity) - (b.adoption.value ?? Infinity);
-    if (filters.sort === 'high') return (b.adoption.value ?? -Infinity) - (a.adoption.value ?? -Infinity);
+    if (filters.sort === 'low') return compareHealth(a, b);
+    if (filters.sort === 'high') return (accountHealth(b).score ?? -Infinity) - (accountHealth(a).score ?? -Infinity);
     return risks[a.risk] - risks[b.risk] || b.alerts.length - a.alerts.length;
   });
 }
@@ -203,20 +176,20 @@ function clientTable() {
   const riskSort = filters.sort === 'risk' ? 'other' : 'none';
   const nameSort = filters.sort === 'name' ? 'ascending' : 'none';
   return list.length ? `<div class="table-wrap" role="region" tabindex="0" aria-label="Tabela da carteira com rolagem horizontal se necessário"><table aria-label="Oficinas monitoradas">
-      <thead><tr><th scope="col" aria-sort="${nameSort}">Oficina</th><th scope="col" aria-sort="${numericSort}">Nota de 0 a 100</th><th scope="col">Saúde</th><th scope="col">Satisfação</th><th scope="col" aria-sort="${riskSort}">Risco</th><th scope="col">Alertas</th><th scope="col">Próxima ação</th></tr></thead><tbody>
+      <thead><tr><th scope="col" aria-sort="${nameSort}">Cliente</th><th scope="col" aria-sort="${numericSort}">Saúde da conta</th><th scope="col">Implantação e rotina</th><th scope="col">Atrasos</th><th scope="col" aria-sort="${riskSort}">Risco</th><th scope="col">Próxima tarefa</th></tr></thead><tbody>
       ${list.map(client => {
-        const pending = interventions.filter(item => item.client === client.id && item.date <= CS.weeks[index][1] && (!item.closed || item.closed > CS.weeks[index][1])).sort((a, b) => a.due.localeCompare(b.due))[0];
-        const next = pending?.text || client.alerts[0]?.action || client.next;
-        return `<tr><td>${button('client', client.name, client.id, 'client-link')}<small>${escapeHtml(client.plan)} · ${escapeHtml(client.owner)}</small><small>Desde ${date(client.since)}</small></td>
-         <td><strong>${client.adoption.value == null ? 'n/d' : n(client.adoption.value)}</strong>${client.adoption.coverage !== null ? `<small>${Math.round(client.adoption.coverage)}% de cobertura</small>` : ''}</td>
-         <td>${tag(client.adoption.label)}</td><td>${client.row?.scoreFeedback == null ? 'n/d' : `${client.row.scoreFeedback} de 5`}</td>
-         <td>${tag(client.risk)}</td><td>${client.alerts.length}</td><td>${escapeHtml(next)}<small>${escapeHtml(client.row?.lastNote || 'Semana sem dados')}</small></td></tr>`;
+        const health = accountHealth(client);
+        const schedule = health.schedule;
+        return `<tr><td>${button('client', client.name, client.id, 'client-link')}<small>${escapeHtml(client.plan)} · ${escapeHtml(client.owner)}</small></td>
+         <td>${health.score != null ? `<strong>${n(health.score)}/100</strong> ` : ''}${tag(health.label)}${health.penalty ? `<small>${n(health.penalty)} pts de atraso</small>` : ''}</td>
+         <td><strong>${escapeHtml(schedule.stage)}</strong><small>${schedule.done} de ${schedule.total} tarefas</small></td>
+         <td>${delayBadges(schedule.overdue)}</td><td>${tag(client.risk)}</td><td>${schedule.next ? `<strong>${escapeHtml(schedule.next.title)}</strong><small>${date(schedule.next.due)}</small>` : '<span class="help">Sem tarefa programada</span>'}</td></tr>`;
       }).join('')}</tbody></table></div><div class="table-result" role="status">${list.length} oficinas com os filtros atuais</div>` :
     `<p class="empty" role="status">Nenhuma oficina corresponde aos filtros. ${button('clear', 'Limpar filtros', '', 'quiet')}</p>`;
 }
 
 function clientsView() {
-  return `${page('Operação por oficina', 'Confira as conversas, o Kanban e as ações em aberto de cada oficina.')}
+  return `${page('Saúde da carteira', 'Acompanhe cada oficina e veja quais atrasos precisam de ação.', `<div class="page-tools">${interval()}${button('new-client', 'Adicionar cliente', '', 'button')}</div>`)}
   <section class="panel">${panelHead('Oficinas monitoradas')}
     <div class="filter-row">
       <label class="field search">Buscar oficina<input type="search" data-filter="search" value="${escapeHtml(filters.search)}" placeholder="Digite o nome da oficina"></label>
@@ -319,6 +292,7 @@ function detailView() {
   if (!client) return `${page('Oficina sem dados no período', 'Selecione uma semana posterior à entrada da oficina.')}${button('view', 'Voltar à operação', 'clients')}`;
   const row = client.row;
   const score = client.adoption;
+  const health = accountHealth(client);
   const records = interventions.filter(item => item.client === client.id && item.date <= CS.weeks[index][1]).sort((a, b) => b.date.localeCompare(a.date));
   const alerts = listAlerts().filter(item => item.client === client.id);
   const history = CS.weeks.map((_, i) => CS.score(client, CS.baseline(client, i, edits)).value);
@@ -337,8 +311,13 @@ function detailView() {
   const available = row && client.plan !== 'Assessoria';
   const noOperation = '<p>Dados operacionais indisponíveis nesta semana.</p>';
   const sections = {
-    nota: () => `<section class="panel">${panelHead('Composição da nota', 'Abra cada bloco para conferir os casos, o prazo e os pontos perdidos.')}${scoreBreakdown(score)}</section>
-      <section class="panel section-gap">${panelHead('Histórico da nota')}${chart('detail-chart', history, 'client')}</section>`,
+    nota: () => `<section class="panel health-calculation">${panelHead('Atrasos e saúde da conta', 'Desconto pelas tarefas do cronograma vencidas.', profileButton(client, 'cronograma', 'Ver cronograma'))}
+      <div class="inside"><div class="health-formula">${healthBreakdown(health) || '<span>Nota operacional indisponível</span>'}${health.score == null ? '' : ` <strong>${n(health.score)}/100</strong>`}</div>
+      <p class="help">${index === CS.latest ? 'Atrasos na agenda da data simulada.' : 'No histórico, a saúde mostra a base operacional da semana.'}</p>${delayBadges(health.schedule.overdue)}</div></section>
+      <section class="panel section-gap">${panelHead('Composição da nota operacional', 'Abra cada bloco para conferir os casos, o prazo e os pontos perdidos.')}${scoreBreakdown(score)}</section>
+      <section class="panel section-gap">${panelHead('Histórico da nota operacional')}${chart('detail-chart', history, 'client')}</section>`,
+    cronograma: () => scheduleView(client),
+    ads: () => clientAdsView(client),
     conversas: () => `<section class="panel panel-pad"><h2>Demanda e atendimento</h2><p>Contatos por origem identificada. Ligações têm contagem própria.</p>${conversationStats.length ? statList(conversationStats) : noOperation}</section>`,
     kanban: () => `<section class="panel panel-pad"><h2>Etapas do funil</h2>
       <p>A IA movimenta os cards automaticamente. Consulte o quadro para entender a jornada da oportunidade.</p>
@@ -363,22 +342,22 @@ function detailView() {
       ${feedback.length ? statList(feedback.map(([period, rating]) => [period, `${rating} de 5`])) : '<p>Sem avaliação registrada até esta semana.</p>'}
       <details class="details-box"><summary>Responsáveis e próxima ação</summary><p>Engrena: função de Customer Success. Oficina: ${escapeHtml(client.owner)}.</p><p>${escapeHtml(client.alerts[0]?.action || client.next)}</p></details></section></div>`,
   };
+  const priorLabel = { overview: 'Visão geral', alerts: 'Prioridades', clients: 'Saúde da carteira', tasks: 'Tarefas', ads: 'Anúncios', whatsapp: 'WhatsApp', reports: 'Relatórios' }[priorView];
   return `
-    <div class="row no-print">${button('view', priorView === 'alerts' ? 'Voltar às prioridades' : 'Voltar à operação', priorView, 'quiet')}</div>
+    <div class="row no-print">${button('view', `Voltar · ${priorLabel}`, priorView, 'quiet')}</div>
     <div class="pagehead">
-      <div class="detail-top"><div><p class="eyebrow">${escapeHtml(client.plan)} · ${escapeHtml(client.phase)}</p><h1>${escapeHtml(client.name)}</h1>
-      <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p>
-      <p class="help">Contato de demonstração · ${client.id}@exemplo.invalid</p></div></div>${interval()}
+      <div class="detail-top"><div><p class="eyebrow">${escapeHtml(client.plan)} · ${escapeHtml(health.schedule.stage)}</p><h1>${escapeHtml(client.name)}</h1>
+      <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p></div></div>${interval()}
     </div>
     <div class="kpis">
-      ${kpi('Saúde operacional', score.value == null ? score.label : `${n(score.value)} de 100`, score.value == null ? '' : score.label)}
+      ${kpi('Saúde da conta', health.score == null ? health.label : `${n(health.score)} de 100`, health.score == null ? 'Base operacional indisponível' : health.label)}
       ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, 'Peso dos indicadores válidos')}
       ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, 'Avaliação da oficina')}
       ${kpi('Risco de cancelamento', client.risk, `${client.alerts.length} alertas ativos na semana`, client.risk === 'Alto' ? 'risk' : '')}
     </div>
     <div class="detail-controls"><nav class="detail-tabs" aria-label="Áreas da oficina">
       ${Object.entries(detailSections).map(([key, label]) => `<button type="button" data-action="detail-section" data-value="${key}" aria-pressed="${detailSection === key}">${label}</button>`).join('')}</nav>
-      ${index === CS.latest ? button('edit-data', 'Editar simulação', client.id) : ''}</div>
+      ${row && index === CS.latest ? button('edit-data', 'Editar simulação', client.id) : ''}</div>
     ${sections[detailSection]()}`;
 }
 
@@ -387,6 +366,8 @@ function reportData() {
   const curr = CS.aggregate(list);
   const previous = index ? Object.fromEntries(CS.portfolio(index - 1, edits).map(entry => [entry.id, entry])) : {};
   const back = index ? CS.aggregate(Object.values(previous)) : null;
+  const currentSatisfaction = satisfaction(list);
+  const pastSatisfaction = satisfaction(Object.values(previous));
   const scores = list.flatMap(client => {
     const now = client.adoption.value;
     const prior = previous[client.id]?.adoption.value;
@@ -418,8 +399,8 @@ function reportData() {
     ['Problemas mais frequentes', issues],
     ['Situação das intervenções', [`${recorded.length} ações registradas na semana, ${completed.length} concluídas e ${pending.length} em aberto ao fim da semana.`, `${activeAlerts.length} alertas ativos e ${clearedAlerts.length} normalizados.`]],
     ['Contratos com risco alto', vulnerable.map(client => `${client.name} · ${reais(client.monthly)} por mês`)],
-    ['Evolução da satisfação', [curr.csat == null ? 'Sem avaliações na semana.' :
-      `Média atual de ${decimal(curr.csat)} de 5 entre ${curr.surveyed} respondentes.${back?.csat != null ? ` Na semana anterior, ${decimal(back.csat)} de 5 entre ${back.surveyed}.` : ''}`]],
+    ['Evolução da satisfação', [currentSatisfaction.rate == null ? 'Sem avaliações na semana.' :
+      `CSAT de ${percentage(currentSatisfaction.rate)}. ${currentSatisfaction.good} notas 4 ou 5 em ${currentSatisfaction.total} respostas.${pastSatisfaction.rate != null ? ` Na semana anterior, ${percentage(pastSatisfaction.rate)} em ${pastSatisfaction.total} respostas.` : ''}`]],
     ['Prioridades da próxima semana', activeAlerts.slice(0, 3).map(alert => `${catalog[alert.client].name} · ${alert.action}`)],
   ];
   return { summary, context, latest: curr, avg: CS.weeks.map((_, i) => CS.aggregate(CS.portfolio(i, edits)).avg) };
@@ -454,7 +435,7 @@ function exportReport() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const screens = { overview, clients: clientsView, alerts: alertsView, reports: reportsView, detail: detailView };
+const screens = { overview: cockpitOverview, clients: clientsView, alerts: alertsView, reports: reportsView, tasks: tasksView, ads: adsView, whatsapp: whatsappView, detail: detailView };
 function render() {
   const selected = currentView === 'detail' ? priorView : currentView;
   document.querySelectorAll('[data-view]').forEach(element => {
@@ -463,6 +444,7 @@ function render() {
   });
   const count = CS.aggregate(portfolio()).alerts;
   document.querySelector('#nav-count').textContent = count || '';
+  document.querySelector('#whatsapp-count').textContent = whatsappItems().length || '';
   workspace.innerHTML = screens[currentView]();
 }
 
@@ -501,8 +483,10 @@ function method(trigger) {
     <p><strong>Cobertura.</strong> A nota exige 70% do peso aplicável e critérios válidos em pelo menos dois blocos. Conversas e Prioridades comerciais precisam ter pelo menos metade do próprio peso aplicável com dados válidos. A base mínima é de cinco casos por critério. Zero oportunidades comprovadas retira o critério do peso aplicável.</p>
     <p><strong>Faixas.</strong> Saudável de 85 a 100. Atenção de 60 a 84. Crítico de 0 a 59. Assessoria sem ChatEngrena acompanha demanda, satisfação e risco.</p>
     <p><strong>Responsabilidade da oficina.</strong> A nota considera as ações que dependem da equipe. Kanban, pós-venda automático e falhas da IA são acompanhados fora da pontuação. Na ficha, abra Nota de saúde para ver os prazos e o cálculo de cada critério.</p>
+    <p><strong>Tarefas e saúde da conta.</strong> Na semana mais recente, cada tarefa vencida atribuída à Engrena ou à oficina desconta 3 pontos da nota operacional, até 18. Tarefas com causa a verificar permanecem visíveis. O recorte das tarefas usa ${date(Schedule.today)}, a data simulada da demo.</p>
+    <p><strong>Anúncios.</strong> A taxa de conversão divide as conversões pelos cliques. CTR divide cliques por impressões. O custo por conversão divide investimento por conversões. Para contas e para a carteira, os indicadores usam as somas das campanhas.</p>
     <p><strong>Risco alto.</strong> Intenção de cancelar, falha crítica aberta ou avaliação de 3 ou menos. A receita em risco soma as mensalidades fictícias da Engrena desses contratos. A satisfação e os valores que a oficina registrou aparecem separadamente.</p>
-    <p><strong>Demonstração local.</strong> Você pode editar a semana de 16 a 22 de novembro. As alterações ficam neste navegador quando o armazenamento local está disponível. As semanas anteriores preservam os dados de origem.</p>`, trigger);
+    <p><strong>Demonstração local.</strong> Os indicadores editáveis são da semana mais recente. Cadastros, tarefas, metas e simulações ficam neste navegador quando o armazenamento local está disponível.</p>`, trigger);
 }
 
 function editData(id, trigger) {
@@ -633,13 +617,149 @@ function closeAndRender(action, value) {
   dialog.close();
   render();
   const active = [...workspace.querySelectorAll(`[data-action="${action}"]`)].find(button => button.dataset.value === value);
-  if (active) active.focus({ preventScroll: true });
+  if (active) {
+    const group = active.closest('details');
+    if (group) group.open = true;
+    active.focus({ preventScroll: true });
+  }
   else if (source?.dataset.value && currentView === 'alerts') {
     const card = [...workspace.querySelectorAll('[data-alert-id]')].find(element => element.dataset.alertId === source.dataset.value);
     (card || main).focus({ preventScroll: true });
   } else {
     main.focus({ preventScroll: true });
   }
+}
+
+function newClientDialog(trigger) {
+  modal('Adicionar cliente', `<form id="new-client-form" class="edit-grid">
+    <p class="help">Use dados fictícios. O cadastro abre a ficha de onboarding e as tarefas do Dia 1.</p>
+    <label class="field">Nome da oficina<input name="name" maxlength="70" required></label>
+    <label class="field">Responsável na oficina<input name="owner" maxlength="80" required></label>
+    <label class="field">Serviço contratado<select name="plan">${choices(['Pacote completo', 'ChatEngrena', 'Assessoria'], 'Pacote completo')}</select></label>
+    <p class="error" role="alert"></p><div class="form-actions">${button('close', 'Cancelar')}<button type="submit" class="button">Criar cliente e onboarding</button></div>
+  </form>`, trigger);
+}
+
+function storeNewClient(form) {
+  const values = new FormData(form);
+  const name = values.get('name').trim();
+  const owner = values.get('owner').trim();
+  if (!name || !owner || Object.values(catalog).some(item => searchKey(item.name) === searchKey(name))) {
+    form.querySelector('.error').textContent = !name || !owner ? 'Preencha o nome e o responsável.' : 'Já existe um cliente com esse nome.';
+    return;
+  }
+  const id = globalThis.crypto?.randomUUID?.() || `demo-${Date.now()}`;
+  const client = { id, name, owner, plan: values.get('plan'), since: Schedule.today, monthly: 0, phase: 'Implantação', next: 'Validar informações iniciais' };
+  catalog[id] = client;
+  newClients = [...newClients, client];
+  scheduleRecords[id] = Schedule.create(client);
+  dialog.close();
+  index = CS.latest;
+  openProfile(id, 'cronograma');
+  save('Cliente cadastrado com a ficha de onboarding.');
+}
+
+function taskDialog(value, trigger) {
+  const [id, taskId] = value.split('/');
+  const task = Schedule.tasks(scheduleRecords[id]).find(item => item.id === taskId);
+  if (!task) return;
+  const active = task.notApplicable ? 'not_applicable' : task.doneAt ? 'done' : 'open';
+  modal(task.title, `<form id="task-form" class="edit-grid" data-client="${escapeHtml(id)}" data-task="${escapeHtml(taskId)}">
+    <p><strong>${escapeHtml(catalog[id].name)}</strong> · ${escapeHtml(task.group)}</p><p>${escapeHtml(task.detail)}</p>
+    <label class="field">Status<select name="status">${choices([['open', 'Em aberto'], ['done', 'Concluída'], ['not_applicable', 'Não se aplica']], active)}</select></label>
+    <label class="field">Responsável por executar<select name="owner">${choices(['Engrena', 'Oficina'], task.owner)}</select></label>
+    <label class="field">Atribuição do atraso<select name="blocker">${choices(['Engrena', 'Oficina', ['Pendente', 'A verificar']], responsible(task))}</select></label>
+    <label class="field">Prazo<input type="date" name="due" value="${escapeHtml(task.due)}" required></label>
+    <label class="field">Evidência, observação ou motivo<textarea name="note" maxlength="500">${escapeHtml(task.note ?? '')}</textarea></label>
+    <p class="error" role="alert"></p><div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar tarefa</button></div>
+  </form>`, trigger);
+}
+
+function storeTask(form) {
+  const { client, task } = form.dataset;
+  const values = new FormData(form);
+  const status = values.get('status');
+  const record = scheduleRecords[client];
+  const prior = Schedule.tasks(record).find(item => item.id === task);
+  if (!prior) return;
+  if (record.completedAt && prior.phase === 'onboarding' && status === 'open') {
+    form.querySelector('.error').textContent = 'A ficha de implantação já foi encerrada. Registre uma intervenção se houver nova pendência.';
+    return;
+  }
+  scheduleRecords[client] = Schedule.updateTask(record, task, {
+    status, owner: values.get('owner'), blocker: values.get('blocker'), due: values.get('due'), note: values.get('note').trim(),
+    notApplicable: status === 'not_applicable', doneAt: status === 'done' ? prior.doneAt || Schedule.today : null,
+  });
+  closeAndRender('task-edit', `${client}/${task}`);
+  save('Tarefa atualizada.');
+}
+
+function goalDialog(id, trigger) {
+  if (!catalog[id]) return;
+  const targets = goals[id] ?? (catalog[id].plan === 'Assessoria' ? {} : defaultGoals);
+  modal('Editar metas de uso', `<form id="goal-form" class="edit-grid" data-client="${escapeHtml(id)}">
+    <p class="help">Defina o percentual esperado. Deixe um campo vazio para retirar essa meta.</p>
+    ${CS.metrics.map(item => `<label class="field">${escapeHtml(item.name)}<input type="number" min="0" max="100" name="${item.key}" value="${targets[item.key] ?? ''}"></label>`).join('')}
+    <div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar metas</button></div>
+  </form>`, trigger);
+}
+
+function storeGoals(form) {
+  const values = new FormData(form);
+  const id = form.dataset.client;
+  goals[id] = Object.fromEntries(CS.metrics.filter(item => values.get(item.key) !== '').map(item => [item.key, Number(values.get(item.key))]));
+  closeAndRender('goal-edit', id);
+  save('Metas atualizadas.');
+}
+
+function onboardingDialog(id, trigger) {
+  const record = scheduleRecords[id];
+  if (!record) return;
+  const info = record.info ?? {};
+  modal('Editar ficha de onboarding', `<form id="onboarding-form" class="edit-grid" data-client="${escapeHtml(id)}">
+    ${Object.entries(onboardingFields).map(([name, label]) => `<label class="field">${label}<textarea name="${name}" maxlength="400">${escapeHtml(info[name] || (name === 'contact' ? catalog[id].owner : ''))}</textarea></label>`).join('')}
+    <div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar ficha</button></div>
+  </form>`, trigger);
+}
+
+function storeOnboarding(form) {
+  const id = form.dataset.client;
+  const values = new FormData(form);
+  const info = Object.fromEntries(Object.keys(onboardingFields).map(key => [key, values.get(key).trim()]));
+  scheduleRecords[id] = { ...scheduleRecords[id], info };
+  closeAndRender('onboarding-edit', id);
+  save('Ficha atualizada.');
+}
+
+function surveyDialog(id, trigger) {
+  const record = scheduleRecords[id];
+  if (!record?.completedAt) return;
+  const survey = record.survey ?? {};
+  modal('Registrar pesquisa pós-onboarding', `<form id="survey-form" class="edit-grid" data-client="${escapeHtml(id)}">
+    <label class="field">Data de envio<input type="date" name="sent" min="${escapeHtml(record.completedAt)}" max="${Schedule.today}" value="${escapeHtml(survey.sent ?? Schedule.today)}" required></label>
+    <label class="field">Nota da primeira pergunta<select name="rating">${choices([['', 'Sem resposta'], 1, 2, 3, 4, 5], survey.rating ?? '')}</select></label>
+    <label class="field">Motivo informado pela oficina<textarea name="reason" maxlength="500">${escapeHtml(survey.reason ?? '')}</textarea></label>
+    <div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar pesquisa</button></div>
+  </form>`, trigger);
+}
+
+function storeSurvey(form) {
+  const id = form.dataset.client;
+  const values = new FormData(form);
+  const survey = { sent: values.get('sent'), rating: values.get('rating') ? Number(values.get('rating')) : null, reason: values.get('reason').trim() };
+  scheduleRecords[id] = { ...scheduleRecords[id], survey };
+  closeAndRender('survey-edit', id);
+  save('Pesquisa registrada.');
+}
+
+function openProfile(id, section) {
+  if (!catalog[id]) return;
+  if (currentView !== 'detail') priorView = currentView;
+  if (!portfolio().some(client => client.id === id)) index = CS.latest;
+  if (clientId !== id) campaignId = '';
+  detailSection = Object.hasOwn(detailSections, section) ? section : priorView === 'alerts' ? 'prioridades' : 'nota';
+  clientId = id;
+  navigation('detail');
 }
 
 document.addEventListener('click', event => {
@@ -658,11 +778,42 @@ document.addEventListener('click', event => {
     render();
     workspace.querySelector('[data-filter="search"]')?.focus();
   }
-  if (action === 'client') {
-    if (currentView !== 'detail') priorView = currentView === 'alerts' ? 'alerts' : 'clients';
-    detailSection = priorView === 'alerts' ? 'prioridades' : 'nota';
-    clientId = value;
-    navigation('detail');
+  if (action === 'client') openProfile(value, target.dataset.section);
+  if (action === 'new-client') newClientDialog(target);
+  if (action === 'task-edit') taskDialog(value, target);
+  if (action === 'onboarding-edit') onboardingDialog(value, target);
+  if (action === 'survey-edit') surveyDialog(value, target);
+  if (action === 'task-bucket' && Object.hasOwn(bucketLabels, value)) {
+    taskBucket = value;
+    if (currentView === 'tasks') {
+      render();
+      workspace.querySelector(`[data-action="task-bucket"][data-value="${value}"]`)?.focus({ preventScroll: true });
+    } else navigation('tasks');
+  }
+  if (action === 'onboarding-close') {
+    const completed = Schedule.closeOnboarding(scheduleRecords[value]);
+    if (completed) {
+      scheduleRecords[value] = completed;
+      render();
+      workspace.querySelector('[data-action="goal-edit"]')?.focus({ preventScroll: true });
+      save('Onboarding concluído. O cronograma das quatro semanas já está disponível.');
+    }
+  }
+  if (action === 'cycle-start') {
+    const next = Schedule.startCycle(scheduleRecords[value]);
+    if (next) {
+      scheduleRecords[value] = next;
+      render();
+      main.focus({ preventScroll: true });
+      save('Próximo ciclo iniciado.');
+    }
+  }
+  if (action === 'goal-edit') goalDialog(value, target);
+  if (action === 'whatsapp-done' && whatsappItems().some(item => item.id === value)) {
+    whatsappReplies[value] = true;
+    render();
+    (workspace.querySelector('[data-action="whatsapp-done"]') || main).focus({ preventScroll: true });
+    save('Retorno atualizado na demonstração.');
   }
   if (action === 'detail-section' && Object.hasOwn(detailSections, value)) {
     detailSection = value;
@@ -700,6 +851,17 @@ document.addEventListener('input', event => {
 document.addEventListener('change', event => {
   const field = event.target;
   if ('period' in field.dataset) setPeriod(Number(field.value), 'select');
+  const cockpitFilter = field.dataset.cockpitFilter;
+  if (cockpitFilter) {
+    if (cockpitFilter === 'ads-channel') {
+      adsChannel = field.value;
+      campaignId = '';
+    }
+    if (cockpitFilter === 'campaign') campaignId = field.value;
+    if (cockpitFilter === 'whatsapp') whatsappFilter = field.value;
+    render();
+    workspace.querySelector(`[data-cockpit-filter="${cockpitFilter}"]`)?.focus({ preventScroll: true });
+  }
   const key = field.dataset.filter;
   if (key && key !== 'search') {
     filters[key] = field.value;
@@ -727,6 +889,11 @@ dialog.addEventListener('submit', event => {
   event.preventDefault();
   if (event.target.id === 'scenario-form') storeScenario(event.target);
   if (event.target.id === 'intervention-form') storeIntervention(event.target);
+  if (event.target.id === 'new-client-form') storeNewClient(event.target);
+  if (event.target.id === 'task-form') storeTask(event.target);
+  if (event.target.id === 'goal-form') storeGoals(event.target);
+  if (event.target.id === 'onboarding-form') storeOnboarding(event.target);
+  if (event.target.id === 'survey-form') storeSurvey(event.target);
 });
 
 render();

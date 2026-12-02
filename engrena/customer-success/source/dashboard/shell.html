@@ -8,29 +8,36 @@
 </head>
 <body>
   <a class="skip" href="#main">Ir para o conteúdo</a>
-  <header class="mast">
-    <div class="mast-inner">
-      <div class="brand"><img src="__LOGO__" alt="Engrena" width="121" height="31"><span>Customer Success</span></div>
-      <div class="mast-right"><span class="demo"><i></i> Dados fictícios</span><button class="quiet methodology" data-action="method">Metodologia</button></div>
-    </div>
-  </header>
   <div class="shell">
-    <nav class="nav" aria-label="Seções do painel">
-      <div class="nav-inner">
-        <button data-view="overview" aria-current="page">__GRID__ Visão geral</button>
-        <button data-view="clients">__CLIENTS__ Operação</button>
-        <button data-view="alerts">__ALERT__ Prioridades <span id="nav-count"></span></button>
-        <button data-view="reports">__REPORT__ Relatórios</button>
-      </div>
-    </nav>
-    <main id="main" tabindex="-1">
-      <div id="workspace"></div>
-    </main>
+    <aside class="navigation-rail">
+      <div class="brand"><img src="__LOGO__" alt="Engrena" width="121" height="31"></div>
+      <nav class="nav" aria-label="Seções do painel">
+        <div class="nav-inner">
+          <button data-view="overview" aria-current="page">__GRID__ Visão geral</button>
+          <button data-view="clients">__CLIENTS__ Saúde da carteira</button>
+          <button data-view="tasks">__TASKS__ Tarefas</button>
+          <button data-view="whatsapp">__CHAT__ WhatsApp <span id="whatsapp-count"></span></button>
+          <button data-view="ads">__ADS__ Anúncios</button>
+          <button data-view="alerts">__ALERT__ Prioridades <span id="nav-count"></span></button>
+          <button data-view="reports">__REPORT__ Relatórios</button>
+        </div>
+      </nav>
+    </aside>
+    <div class="app-body">
+      <header class="mast"><div class="mast-inner">
+        <span class="mast-title">Customer Success</span>
+        <div class="mast-right"><span class="demo"><i></i> Dados fictícios</span><button class="quiet methodology" data-action="method">Metodologia</button></div>
+      </div></header>
+      <main id="main" tabindex="-1"><div id="workspace"></div></main>
+      <footer class="foot"><span>Engrena</span><span>Demonstração de Customer Success</span></footer>
+    </div>
   </div>
-  <footer class="foot"><span>Engrena</span><span>Demonstração local · dados e registros fictícios</span></footer>
   <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
   <p id="notice" role="status"></p>
   <script>/* MODEL */</script>
+  <script>/* SCHEDULE */</script>
+  <script>/* ADS */</script>
+  <script>/* COCKPIT */</script>
   <script>/* APP */</script>
 </body>
 </html>

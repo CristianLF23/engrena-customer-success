@@ -1,6 +1,6 @@
 # Dashboard de Customer Success da Engrena
 
-Plano de implementação e referência da demonstração com dados fictícios. Revisão de 1º de dezembro de 2026.
+Plano de implementação e referência da demonstração com dados fictícios. Revisão de 2 de dezembro de 2026.
 
 ## 1. Fluxo observado no ChatEngrena
 
@@ -14,15 +14,27 @@ O **Kanban** mostra onde cada oportunidade está. A IA movimenta os cards automa
 
 | Área | Conteúdo e uso |
 | --- | --- |
-| Visão geral | Saúde operacional média, distribuição, cobertura por oficina ao detalhar, satisfação, risco e ações prioritárias da carteira. |
-| Operação › Nota de saúde | Histórico, contribuição por bloco, base, meta, perda por critério e ação para a maior perda. Mostra o motivo quando falta base. |
-| Operação › Conversas | Origem dos contatos, ligações e primeiras respostas humanas no prazo. |
-| Operação › Kanban | Distribuição por etapa no fim da semana, como referência do fluxo movimentado pela IA. |
-| Operação › Prioridades | Pendências por área, sinais para Customer Success e registro de intervenções com responsável, prazo e evidência. |
-| Operação › Agenda e pátio | Agendamentos, contatos da semana que agendaram, presença, falta, reagendamento e desfechos pendentes. |
-| Operação › Resultados | Orçamentos enviados, serviços com fechamento documentado, valor registrado, pós-venda em atraso e satisfação. |
+| Visão geral | Ranking da menor para a maior saúde da conta, tarefas para hoje, sinal do WhatsApp, etapas de implantação, distribuição da saúde e volume do atendimento. |
+| Saúde da carteira | Lista de clientes com filtros e acesso ao detalhe. A nota, a etapa, os atrasos por responsável e a próxima tarefa ficam na mesma linha. |
+| Ficha da oficina | Nota de saúde com composição e histórico, Cronograma com ficha, tarefas, pesquisa e metas, além de Conversas, Anúncios, Prioridades, Agenda e pátio, Resultados e Kanban. |
+| Tarefas | Filas de tarefas vencidas, de hoje e dos próximos dias da semana. Atualização de status, prazo, responsável e atribuição do atraso. |
+| WhatsApp | Retornos de relacionamento aguardando a oficina ou a Engrena. A demonstração registra a resolução localmente. |
+| Anúncios | Métricas consolidadas por cliente e filtro por canal. A ficha da oficina abre a tabela e o seletor de campanhas. |
 | Prioridades | Fila consolidada de Customer Success. Filtra por área, oficina, gravidade, tipo e situação e permite abrir a oficina no detalhe. |
 | Relatórios | Resumo semanal, variações, recuperação, intervenções, sinais recorrentes, satisfação e risco. Permite imprimir e baixar texto. |
+
+### Cronograma e saúde da conta
+
+- `schedule.js` cria automaticamente a ficha e os marcos do Dia 1, Dias 2 e 3, Dia 7, Dia 14 e Dia 30. A etapa exibida é o primeiro marco com tarefa pendente. A tarefa vencida mais antiga é destacada. A próxima é a primeira pendência com prazo de hoje em diante.
+- Ao concluir ou dispensar explicitamente as tarefas de implantação, conclua o onboarding para liberar a rotina das quatro semanas. A Semana 1 contém cinco tarefas, incluindo a análise do dashboard. A Semana 2 tem quatro tarefas de análise, ajustes e alinhamento. A Semana 3 tem duas tarefas de reunião e verificação. A Semana 4 tem três tarefas de estratégia, metas e produção de criativos. `postPlan` transcreve as atividades por semana. O próximo ciclo pode ser iniciado quando o anterior estiver resolvido, com arquivo local das tarefas.
+- As tarefas vencidas continuam no estoque até resolução. A ordem usa prazo, sequência do roteiro e identificador. O responsável por executar pode ser diferente de quem precisa resolver o atraso. Use Engrena, Oficina ou A verificar para atribuição. A demo usa 2 de dezembro de 2026 como data da agenda. A semana de indicadores é selecionada separadamente.
+- A saúde da conta na semana mais recente usa a nota operacional dos nove critérios, com desconto de três pontos por tarefa vencida atribuída à Engrena ou à oficina, até 18 pontos. Entram no desconto as seis tarefas atribuídas mais antigas. Cada parte aparece com seu desconto. Pendências a verificar seguem visíveis. Nota ajustada tem piso zero. Oficinas sem nota operacional continuam sem nota. O histórico exibe a nota operacional de cada semana.
+- A nota individual da pesquisa de onboarding é registrada a partir da primeira resposta de 1 a 5. O CSAT percentual é a quantidade de notas 4 ou 5 dividida pelo total de respostas válidas. A demo mostra o CSAT de onboarding e o das avaliações semanais em linhas próprias. As metas editáveis usam percentuais separados dos critérios de pontuação. O acompanhamento compara o alvo do próximo mês à base semanal exibida.
+
+### Anúncios e atendimento
+
+- `ads.js` contém campanhas fictícias por cliente, canal e semana. Um filtro de campanha mostra os mesmos indicadores daquele recorte. Taxa de conversão = conversões por clique. CTR = cliques por impressão. CPA = investimento por conversão. Calcule os consolidados a partir das somas dos numeradores e denominadores. Conta vazia ou divisão por zero aparece indisponível.
+- O painel de atendimento consolida conversas recebidas, orçamentos enviados, agendamentos criados e ligações recebidas e atendidas. Cada total informa quantas oficinas têm o dado no recorte. Use Ver dados por oficina para comparar os volumes lado a lado. Na ficha, as abas de Conversas, Agenda e pátio e Resultados aprofundam os dados. Antes de implementar com dados reais, confirme a diferença entre agendamento criado e agendamento creditado, os estados de cada chamada e a cobertura de cada integração.
 
 Na versão com dados reais, cada pendência deve mostrar prazo, responsável, área, origem e atalho para a conversa, card ou registro autorizado. Uma pendência sem responsável continua elegível. A demonstração apresenta agregados e sinais fictícios por oficina; ela não contém conversas, cards individuais ou dados reais.
 
@@ -89,7 +101,7 @@ Em ordem, sem registro semanal o risco fica **Em avaliação**. Intenção de ca
 - A demanda soma as categorias de origem. Uma atribuição ausente fica em categoria própria na produção. Ligações não atendidas = recebidas menos atendidas, no mesmo universo. Ligações feitas são independentes. O percentual de contatos da semana que agendaram usa contatos distintos com vínculo a um agendamento divididos pelos contatos da mesma coorte. Agendamentos criados podem decorrer de contatos anteriores. Fixe uma data de corte para maturação dessa comparação.
 - Valor registrado depende de confirmação no registro do serviço. Para atribuir uma venda ao Google ou à Meta, confirme a identidade e o vínculo entre origem, contato e serviço. Preserve origem desconhecida. Informe separadamente orçamento enviado, serviço concluído e pagamento confirmado.
 - No relatório, ações registradas e concluídas são contadas por suas datas dentro da semana. As pendentes estavam abertas no corte. Sinais frequentes são agrupados por tipo. As próximas prioridades usam as três primeiras ocorrências ativas da fila. **Baixar resumo** gera texto até o recorte selecionado.
-- A demo usa quatro semanas fictícias de outubro e novembro de 2026. Editar a última semana muda as métricas e os sinais no navegador. Volumes auxiliares e semanas anteriores permanecem conforme a base fictícia. O armazenamento `engrena-customer-success-demo-v3` recupera intervenções da versão anterior disponível. As simulações antigas e os alertas derivados são reiniciados porque usavam outra estrutura de critérios.
+- A demo usa quatro semanas fictícias de outubro e novembro de 2026 nos indicadores. Editar a última semana muda as métricas e os sinais no navegador. Volumes auxiliares e semanas anteriores permanecem conforme a base fictícia. `engrena-customer-success-demo-v3` estende o armazenamento local com novos clientes, fichas, tarefas, pesquisas, metas e retornos. As edições e intervenções existentes na versão v3 são preservadas.
 
 ## 6. Fontes e validação para produção
 
