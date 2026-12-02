@@ -144,7 +144,7 @@ function cockpitOverview() {
     </div>
     <div class="cockpit-grid">
       <section class="panel rank-panel">${panelHead('Clientes que precisam de atenção', '', button('view', 'Ver carteira', 'clients', 'quiet'))}${rankList(ranked.filter(client => accountHealth(client).score != null).slice(0, 4))}${ratings.length < clients.length ? `<div class="list-note">${clients.length - ratings.length} oficinas sem nota</div>` : ''}</section>
-      <section class="panel">${panelHead('Tarefas de hoje', `${work.today.length} tarefas com prazo em ${shortDate(Schedule.today)}`, button('task-bucket', 'Ver tarefas', 'today', 'quiet'))}${compactTaskList(work.today.slice(0, 5))}${work.overdue.length ? `<div class="list-note urgent-text">${button('task-bucket', `${work.overdue.length} tarefas vencidas`, 'overdue', 'text-action')}</div>` : ''}</section>
+      <section class="panel today-panel">${panelHead('Tarefas de hoje', `${work.today.length} tarefas com prazo em ${shortDate(Schedule.today)}`, button('task-bucket', 'Ver tarefas', 'today', 'quiet'))}${compactTaskList(work.today.slice(0, 5))}${work.overdue.length ? `<div class="list-note urgent-text">${button('task-bucket', `${work.overdue.length} tarefas vencidas`, 'overdue', 'text-action')}</div>` : ''}</section>
     </div>
     <div class="cockpit-grid lower-grid">
       <section class="panel">${panelHead('Onboardings em andamento', `${activeOnboarding.length} oficinas em implantação`)}
