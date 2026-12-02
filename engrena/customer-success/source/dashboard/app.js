@@ -33,7 +33,7 @@ let currentView = 'overview';
 let clientId = '';
 let detailSection = 'nota';
 let scheduleSection = '';
-const detailSections = { nota: 'Visão do cliente', cronograma: 'Cronograma', ads: 'Anúncios', prioridades: 'Prioridades' };
+const detailSections = { nota: 'Visão do cliente', cronograma: 'Cronograma', metas: 'Metas', ads: 'Anúncios', prioridades: 'Prioridades' };
 let priorView = 'clients';
 let noticeTimer;
 let modalSource;
@@ -316,7 +316,6 @@ function detailView() {
   const health = accountHealth(client);
   const records = interventions.filter(item => item.client === client.id && item.date <= CS.weeks[index][1]).sort((a, b) => b.date.localeCompare(a.date));
   const alerts = listAlerts().filter(item => item.client === client.id);
-  const history = CS.weeks.map((_, i) => CS.score(client, CS.baseline(client, i, edits)).value);
   const feedback = CS.weeks.slice(0, index + 1).map((week, i) => [week[2], CS.baseline(client, i, edits)?.scoreFeedback]).filter(([, rating]) => rating != null);
   const count = row?.channels.reduce((sum, amount) => sum + amount, 0);
   const conversationStats = row ? [
@@ -343,14 +342,12 @@ function detailView() {
     </div>`;
   const sections = {
     nota: () => `${pendingByOwner(client, health)}
-      <div class="health-guidance section-gap">
-        <section class="panel" aria-labelledby="review-title">
-          <div class="panel-head"><h2 id="review-title" tabindex="-1">O que revisar na operação</h2></div>
-          <div class="inside" id="operation-reviews">${scoreBreakdown(client)}</div>
-        </section>
-        <section class="panel health-history">${panelHead('Histórico operacional')}${chart('detail-chart', history, 'client')}</section>
-      </div>${operationDrawers()}`,
+      <section class="panel section-gap" aria-labelledby="review-title">
+        <div class="panel-head"><h2 id="review-title" tabindex="-1">O que revisar na operação</h2></div>
+        <div class="inside" id="operation-reviews">${scoreBreakdown(client)}</div>
+      </section>${operationDrawers()}`,
     cronograma: () => scheduleView(client),
+    metas: () => goalsPanel(client),
     ads: () => clientAdsView(client),
     prioridades: () => `<section class="panel panel-pad"><h2>Pendências por área</h2>
       <p>O painel reúne situações para revisar na fila de Prioridades e confirmar na conversa ou no card.</p>
@@ -370,7 +367,9 @@ function detailView() {
       <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p></div></div>${interval()}
     </div>
     <div class="kpis">
-      <div class="kpi health-metric"><p>Saúde da conta</p>${healthBadge(health)}</div>
+      <div class="kpi health-metric"><p>Saúde da conta</p>${healthBadge(health)}
+        ${button('health-history', 'Ver histórico', client.id, 'quiet history-trigger')}
+      </div>
       ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, score.coverage != null && score.coverage < 70 ? 'Mínimo de 70% para gerar nota' : '')}
       ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, '')}
       ${kpi('Risco de cancelamento', client.risk, `${client.alerts.length} alertas ativos na semana`, client.risk === 'Alto' ? 'risk' : '')}
@@ -480,10 +479,17 @@ function navigation(view, focus = true) {
 
 function setPeriod(period, target) {
   if (!CS.weeks[period]) return;
+  const fromHistory = target === 'chart' && dialog.open && dialogContent.querySelector('.chart-compact');
+  if (fromHistory) {
+    modalSource = null;
+    dialog.close();
+  }
   index = period;
   if (!portfolio().some(item => item.id === filters.alertClient)) filters.alertClient = '';
   render();
-  if (target === 'chart') {
+  if (fromHistory) {
+    workspace.querySelector('[data-action="health-history"]')?.focus({ preventScroll: true });
+  } else if (target === 'chart') {
     workspace.querySelector(`[data-action="week"][data-value="${period}"]`)?.focus({ preventScroll: true });
   } else {
     workspace.querySelector('[data-period]')?.focus({ preventScroll: true });
@@ -496,13 +502,23 @@ function modal(title, body, trigger) {
   dialog.showModal();
 }
 
+function healthHistory(id, trigger) {
+  const client = catalog[id];
+  if (!client || currentView !== 'detail' || clientId !== id) return;
+  const values = CS.weeks.map((_, week) => CS.score(client, CS.baseline(client, week, edits)).value);
+  modal('Histórico operacional', `<div class="client-history">
+    ${values.some(value => value != null) ? '<p>Selecione uma semana no gráfico para abrir seus indicadores.</p>' : ''}
+    ${chart('detail-chart', values, 'client')}
+  </div>`, trigger);
+}
+
 function method(trigger) {
   modal('Metodologia de acompanhamento', `
     <p><strong>Pontuação de 0 a 100.</strong> Divida a taxa observada pela meta, limite a 100% e multiplique pelo peso. Some os pontos, divida pela soma dos pesos válidos e multiplique por 100. Arredonde para o inteiro mais próximo.</p>
     ${statList(CS.groups.map(group => [group.name, `${group.weight} pontos de peso`]))}
     <p><strong>Cobertura.</strong> A nota exige 70% do peso aplicável e critérios válidos em pelo menos dois blocos. Conversas e Prioridades comerciais precisam ter pelo menos metade do próprio peso aplicável com dados válidos. A base mínima é de cinco casos por critério. Zero oportunidades comprovadas retira o critério do peso aplicável.</p>
     <p><strong>Faixas.</strong> Saudável de 85 a 100. Atenção de 60 a 84. Crítico de 0 a 59. Assessoria sem ChatEngrena acompanha demanda, satisfação e risco.</p>
-    <p><strong>Responsabilidade da oficina.</strong> A nota considera as ações que dependem da equipe. Kanban, pós-venda automático e falhas da IA são acompanhados fora da pontuação. Na ficha, abra Nota de saúde para ver os prazos e o cálculo de cada critério.</p>
+    <p><strong>Responsabilidade da oficina.</strong> A nota considera as ações que dependem da equipe. Kanban, pós-venda automático e falhas da IA são acompanhados fora da pontuação. Abra a Visão do cliente para ver o que revisar e o histórico da nota.</p>
     <p><strong>Tarefas e saúde da conta.</strong> Na semana mais recente, cada tarefa vencida ou em correção atribuída à Engrena ou à oficina desconta 3 pontos da nota operacional, até 18. Uma tarefa que se encaixa nos dois casos conta uma vez. Tarefas com causa a verificar permanecem visíveis. A data simulada da agenda é ${date(Schedule.today)}.</p>
     <p><strong>Anúncios.</strong> A taxa de conversão divide as conversões pelos cliques. CTR divide cliques por impressões. O custo por conversão divide investimento por conversões. Para contas e para a carteira, os indicadores usam as somas das campanhas.</p>
     <p><strong>Risco alto.</strong> Intenção de cancelar, falha crítica aberta ou avaliação de 3 ou menos. A receita em risco soma as mensalidades fictícias da Engrena desses contratos. A satisfação e os valores que a oficina registrou aparecem separadamente.</p>
@@ -714,22 +730,70 @@ function storeTask(form) {
   save('Tarefa atualizada.');
 }
 
-function goalDialog(id, trigger) {
-  if (!catalog[id]) return;
-  const targets = goals[id] ?? (catalog[id].plan === 'Assessoria' ? {} : defaultGoals);
-  modal('Editar metas de uso', `<form id="goal-form" class="edit-grid" data-client="${escapeHtml(id)}">
-    <p class="help">Defina o percentual esperado. Deixe um campo vazio para retirar essa meta.</p>
-    ${CS.metrics.map(item => `<label class="field">${escapeHtml(item.name)}<input type="number" min="0" max="100" name="${item.key}" value="${targets[item.key] ?? ''}"></label>`).join('')}
-    <div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar metas</button></div>
-  </form>`, trigger);
+function updateGoalFields(form) {
+  const type = goalTypes[form.elements.type.value];
+  const unit = type.count ? 'quantidade' : type.unit;
+  form.querySelector('[data-goal-target]').textContent = `${type.maximum ? 'Limite da meta' : 'Valor da meta'} (${unit})`;
+  form.querySelector('[data-goal-actual]').textContent = `Resultado registrado (${unit})`;
+  for (const name of ['target', 'actual']) {
+    const field = form.elements[name];
+    field.step = type.count ? '1' : '0.1';
+    if (type.unit === '%') field.max = '100';
+    else field.removeAttribute('max');
+  }
 }
 
-function storeGoals(form) {
+function goalDialog(id, trigger) {
+  const client = catalog[clientId];
+  if (!client || detailSection !== 'metas') return;
+  const goal = goalEntries(client).find(item => item.id === id);
+  if (id && !goal) return;
+  const options = Object.entries(goalTypes).map(([key, item]) => [key, item.label]);
+  modal(goal ? 'Editar meta' : 'Adicionar meta', `<form id="goal-form" class="edit-grid" data-id="${escapeHtml(id)}">
+    <label class="field">Tipo de meta<select name="type" required>${choices(options, goal?.type || 'firstReply')}</select></label>
+    <div class="goal-form-row">
+      <label class="field">Início<input type="date" name="start" required value="${escapeHtml(goal?.start ?? Schedule.today)}"></label>
+      <label class="field">Fim<input type="date" name="end" required value="${escapeHtml(goal?.end ?? '')}"></label>
+    </div>
+    <label class="field"><span data-goal-target>Valor da meta</span><input type="number" name="target" required min="0" value="${goal?.target ?? ''}"></label>
+    <label class="field"><span data-goal-actual>Resultado registrado</span><input type="number" name="actual" min="0" value="${goal?.actual ?? ''}" aria-describedby="goal-actual-help"></label>
+    <p class="help" id="goal-actual-help">Opcional. Deixe em branco para usar os indicadores do período, quando disponíveis.</p>
+    <p class="error" role="alert"></p>
+    <div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar meta</button></div>
+    ${goal ? '<details class="goal-remove"><summary>Remover meta</summary><p class="help">Confirme para excluir esta meta e o progresso registrado.</p><button class="button secondary" type="submit" value="remove" formnovalidate>Confirmar remoção</button></details>' : ''}
+  </form>`, trigger);
+  updateGoalFields(dialogContent.querySelector('#goal-form'));
+}
+
+function storeGoal(form, remove) {
+  const client = catalog[clientId];
+  if (!client || detailSection !== 'metas') return;
+  const entries = goalEntries(client);
+  const id = form.dataset.id;
+  const stored = entries.find(item => item.id === id);
+  if (id && !stored) return;
+  if (remove) {
+    if (!stored) return;
+    goals[clientId] = entries.filter(item => item.id !== id);
+    closeAndRender('goal-edit', '');
+    save('Meta removida.');
+    return;
+  }
   const values = new FormData(form);
-  const id = form.dataset.client;
-  goals[id] = Object.fromEntries(CS.metrics.filter(item => values.get(item.key) !== '').map(item => [item.key, Number(values.get(item.key))]));
-  closeAndRender('goal-edit', id);
-  save('Metas atualizadas.');
+  const type = values.get('type');
+  const start = values.get('start');
+  const end = values.get('end');
+  if (!Object.hasOwn(goalTypes, type) || !start || !end || end < start) {
+    form.querySelector('.error').textContent = 'Escolha um tipo e informe um fim igual ou posterior ao início.';
+    form.elements.end.focus();
+    return;
+  }
+  const target = Number(values.get('target'));
+  const actual = values.get('actual') === '' ? null : Number(values.get('actual'));
+  const goal = { id: id || (globalThis.crypto?.randomUUID?.() || `goal-${Date.now()}`), type, start, end, target, actual };
+  goals[clientId] = stored ? entries.map(item => item.id === id ? goal : item) : [goal, ...entries];
+  closeAndRender('goal-edit', goal.id);
+  save('Meta salva.');
 }
 
 function onboardingDialog(id, trigger) {
@@ -832,6 +896,7 @@ document.addEventListener('click', event => {
     workspace.querySelector('[data-filter="search"]')?.focus();
   }
   if (action === 'client') openProfile(value, target.dataset.section);
+  if (action === 'health-history') healthHistory(value, target);
   if (action === 'review-resolve' || action === 'review-reopen') updateReview(value, action === 'review-resolve', target);
   if (action === 'new-client') newClientDialog(target);
   if (action === 'task-edit') taskDialog(value, target);
@@ -910,6 +975,11 @@ document.addEventListener('input', event => {
 
 document.addEventListener('change', event => {
   const field = event.target;
+  if (field.form?.id === 'goal-form' && field.name === 'type') {
+    field.form.elements.target.value = '';
+    field.form.elements.actual.value = '';
+    updateGoalFields(field.form);
+  }
   if ('period' in field.dataset) setPeriod(Number(field.value), 'select');
   const cockpitFilter = field.dataset.cockpitFilter;
   if (cockpitFilter) {
@@ -951,7 +1021,7 @@ dialog.addEventListener('submit', event => {
   if (event.target.id === 'intervention-form') storeIntervention(event.target);
   if (event.target.id === 'new-client-form') storeNewClient(event.target);
   if (event.target.id === 'task-form') storeTask(event.target);
-  if (event.target.id === 'goal-form') storeGoals(event.target);
+  if (event.target.id === 'goal-form') storeGoal(event.target, event.submitter?.value === 'remove');
   if (event.target.id === 'onboarding-form') storeOnboarding(event.target);
   if (event.target.id === 'survey-form') storeSurvey(event.target);
 });

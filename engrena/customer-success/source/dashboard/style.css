@@ -235,6 +235,12 @@ button.cockpit-metric:hover{border-color:#98b6f0;background:#fbfdff}
 .cockpit-metric.health-metric{padding-right:13px;gap:5px}
 .health-metric .tag,.health-metric .health-chip{justify-self:start}
 .kpi.health-metric .health-chip,.kpi.health-metric .tag{margin-top:8px}
+.history-trigger{display:block;min-height:28px;padding:4px 0;margin-top:4px;font-size:12px;text-align:left}
+.history-trigger:hover{text-decoration:underline;text-underline-offset:3px}
+.client-history{max-width:420px;margin-inline:auto}
+.client-history>p{color:var(--soft);font-size:13px;margin:0 0 9px}
+.client-history .chart-wrap{padding:0}
+.client-history .chart{margin-inline:auto}
 .bucket-button.overdue strong{background:var(--red-bg);color:var(--red)}
 .compact-list li{display:grid;grid-template-columns:33px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:57px}
 .compact-list time,.task-status time{font-size:12px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -256,9 +262,9 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .mini-tag{display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:5px;background:#edf2f8;color:#435b75;font-size:11px;font-weight:690;line-height:1.25}
 .mini-tag.engrena{color:var(--blue-deep);background:var(--blue-lite)}
 .mini-tag.office{color:var(--amber);background:var(--amber-bg)}
-.activity-summary,.goal-list{display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0 16px 15px}
-.activity-summary>div,.goal-list>div{padding:11px 0;border-top:1px solid var(--edge)}
-.activity-summary dt,.activity-summary small,.goal-list small{display:block;color:var(--soft);font-size:11px}
+.activity-summary{display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0 16px 15px}
+.activity-summary>div{padding:11px 0;border-top:1px solid var(--edge)}
+.activity-summary dt,.activity-summary small{display:block;color:var(--soft);font-size:11px}
 .activity-summary dd{font-size:22px;font-weight:720;margin:0;font-variant-numeric:tabular-nums}
 .activity-by-client summary{cursor:pointer;border-top:1px solid var(--edge);padding:12px 16px;min-height:44px;color:var(--blue-deep);font-weight:700}
 .activity-by-client tbody th{background:#fff}
@@ -284,8 +290,28 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .schedule-groups{display:grid;gap:9px}
 .schedule-group summary{padding:11px 15px;cursor:pointer;min-height:44px}
 .schedule-group summary span{float:right;color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
-.goal-list{grid-template-columns:repeat(3,minmax(0,1fr))}
-.goal-list progress{display:block;margin:6px 0}
+.schedule-goals{margin-top:8px}
+.goal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:12px;padding:0 16px 16px}
+.goal-card{min-width:0;display:flex;flex-direction:column;gap:10px;padding:13px 14px 7px;border:1px solid var(--edge);border-radius:8px}
+.goal-card header{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 8px;justify-content:space-between}
+.goal-card h3{font-size:15px;line-height:1.3;margin:0;text-wrap:balance}
+.goal-target{margin:0;color:var(--soft);font-size:13px}
+.goal-target strong{color:var(--ink);font-size:19px;overflow-wrap:anywhere}
+.goal-dates{display:flex;gap:8px 22px;flex-wrap:wrap;margin:0}
+.goal-dates dt,.goal-progress small{color:var(--soft);font-size:12px}
+.goal-dates dd{margin:1px 0 0;font-variant-numeric:tabular-nums;font-weight:650}
+.goal-progress{display:grid;gap:3px;margin-top:auto}
+.goal-progress progress,.goal-track{display:block;width:100%;max-width:none;height:8px;margin:2px 0 3px;border:0;border-radius:8px;background:#e8eef6;overflow:hidden;appearance:none}
+.goal-progress progress::-webkit-progress-bar{background:#e8eef6}
+.goal-progress progress::-webkit-progress-value{background:var(--blue);border-radius:8px}
+.goal-progress progress::-moz-progress-bar{background:var(--blue);border-radius:8px}
+.goal-edit{align-self:flex-start;min-height:34px;padding-inline:0}
+.goal-edit:hover{text-decoration:underline;text-underline-offset:3px}
+.goal-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.goal-form-row input{min-width:0}
+.goal-remove{border-top:1px solid var(--edge);padding-top:6px}
+.goal-remove summary{color:var(--red);cursor:pointer;padding:5px 0}
+.goal-remove p{margin:5px 0}
 .onboarding-data{margin-bottom:13px}
 .onboarding-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 .onboarding-fields dd{margin-top:3px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -301,7 +327,6 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .owner-pending .text-action{text-align:left}
 .owner-pending small,.health-actions small{display:block;color:var(--soft);font-size:12px}
 .owner-pending small.urgent-text{color:var(--red)}
-.health-guidance{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,370px);align-items:start;gap:14px}
 .health-actions li{border-top:1px solid var(--edge);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px}
 .health-actions h3{margin:0;font-size:14px}
 .health-actions p{margin:3px 0;color:var(--ink);font-size:13px}
@@ -325,7 +350,6 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .chart-compact .chart text{font-size:13px}
 .chart-compact .chart-short{display:block}
 .chart-compact .chart .chart-line{stroke-width:2.5}
-@media(max-width:930px){.health-guidance{grid-template-columns:1fr}.health-history{width:min(100%,395px)}}
 @media(max-width:480px){.health-metric{--ring-size:45px;--ring-number:17px}}
 .foot{min-height:54px}
 @media(max-width:1100px){.shell{grid-template-columns:190px minmax(0,1fr)}.mast-inner,.foot,#main{padding-inline:22px}.cockpit-metric{padding-right:45px}.metric-icon{right:9px;width:29px;height:29px}.metric-icon svg{width:16px;height:16px}}
@@ -341,7 +365,7 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
   .cockpit-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cockpit-metric{min-height:108px}
   .page-tools .period{min-width:135px;width:auto}.page-tools .button{font-size:12px;min-height:39px}
   .schedule-intro{display:grid}.work-list li{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}
-  .work-list .task-status{grid-column:1}.work-list .button{justify-self:end}.goal-list,.onboarding-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .work-list .task-status{grid-column:1}.work-list .button{justify-self:end}.onboarding-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:400px){.cockpit-grid .panel-head,.rank-list li,.compact-list li,.onboarding-preview li,.work-list li{padding-inline:11px}.cockpit-grid .panel-head .quiet{white-space:normal}.rank-list li{column-gap:7px;grid-template-columns:24px minmax(0,1fr) auto}.rank-client small{white-space:normal}.compact-list li{gap:7px;grid-template-columns:27px minmax(0,1fr) auto}.row-symbol{width:27px;height:27px}.row-symbol svg{width:16px}.schedule-group summary{padding-inline:10px}.activity-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.shell{display:block}.navigation-rail{display:none}.app-body{background:white}#main{padding:0}.page-tools{display:none}}

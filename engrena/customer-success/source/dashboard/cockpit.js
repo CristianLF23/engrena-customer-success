@@ -247,7 +247,7 @@ function scheduleView(client) {
       const opened = !archived && (group === plan.stage || items.some(item => item.id === plan.next?.id || item.id === overdue?.id));
       return `<details class="panel schedule-group"${opened ? ' open' : ''}><summary><strong>${escapeHtml(group)}</strong><span>${total} de ${items.length}</span></summary><ul class="work-list">${items.map(task => taskRow(task, client, true)).join('')}</ul></details>`;
     }).join('')}</div>${phase === 'post' && record.pastCycles?.length ? `<details class="panel section-gap schedule-group"><summary><strong>Ciclos anteriores</strong></summary><div class="inside">${record.pastCycles.map(cycle => `<p>Ciclo de ${date(cycle.start)} · ${cycle.tasks.length} tarefas tratadas</p>`).join('')}</div></details>` : ''}
-    ${phase === 'post' ? goalsPanel(client) : archived ? surveyPanel(client, record.survey) : ''}`;
+    ${phase === 'post' ? `<div class="schedule-goals">${profileButton(client, 'metas', 'Ver metas da oficina', 'quiet')}</div>` : archived ? surveyPanel(client, record.survey) : ''}`;
 }
 
 const onboardingFields = { contact: 'Responsável da oficina', scope: 'Serviços e canais combinados', objective: 'Meta de implantação', notes: 'Pendências e observações' };
@@ -265,16 +265,80 @@ function surveyPanel(client, survey) {
 }
 
 const defaultGoals = { firstReply: 85, followUp: 85, serviceValue: 90 };
+const goalTypes = {
+  ...Object.fromEntries(CS.metrics.map(item => [item.key, { label: item.name, unit: '%', measure: item.key }])),
+  firstReply: { label: 'Atendimento humano no prazo', unit: '%', measure: 'firstReply' },
+  quoteSent: { label: 'Orçamentos enviados no prazo', unit: '%', measure: 'quoteSent' },
+  responseTime: { label: 'Tempo médio de resposta', unit: 'min', maximum: true, select: row => row.speedAvg },
+  quotes: { label: 'Orçamentos enviados', unit: 'orçamentos', singular: 'orçamento', count: true, select: row => row.quotes },
+  closedBookings: { label: 'Agendamentos fechados', unit: 'agendamentos', singular: 'agendamento', count: true },
+  bookings: { label: 'Agendamentos criados', unit: 'agendamentos', singular: 'agendamento', count: true, select: row => row.booked },
+  contacts: { label: 'Contatos recebidos', unit: 'contatos', singular: 'contato', count: true, select: row => row.channels.reduce((sum, amount) => sum + amount, 0) },
+  answeredCalls: { label: 'Ligações atendidas', unit: 'ligações', singular: 'ligação', count: true, select: row => row.calls?.[1] },
+};
+const goalNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+function goalEntries(client) {
+  const saved = goals[client.id];
+  if (Array.isArray(saved)) return saved;
+  const examples = !saved && CS.seed[client.id] && client.plan !== 'Assessoria';
+  const targets = saved ?? (examples ? defaultGoals : {});
+  const [start, end] = examples ? CS.weeks[CS.latest] : ['', ''];
+  return Object.entries(targets).filter(([type, target]) => Object.hasOwn(goalTypes, type) && Number.isFinite(target))
+    .map(([type, target]) => ({ id: `legacy-${type}`, type, target, start, end, actual: null }));
+}
+
+function goalValue(value, type) {
+  const unit = value === 1 ? type.singular ?? type.unit : type.unit;
+  return `${goalNumber.format(value)}${unit === '%' ? '%' : ` ${unit}`}`;
+}
+
+function goalResult(client, goal, type) {
+  if (goal.actual != null) return { value: goal.actual, source: 'Registro manual' };
+  if (!goal.start || !goal.end || (!type.select && !type.measure)) return null;
+  const matching = CS.weeks.flatMap(([start, end], i) => start >= goal.start && end <= goal.end ? [i] : []);
+  if (!matching.length || CS.weeks[matching[0]][0] !== goal.start || CS.weeks[matching.at(-1)][1] !== goal.end) return null;
+  const rows = matching.map(i => CS.baseline(client, i, edits));
+  if (rows.some(row => !row)) return null;
+  let value;
+  if (type.measure) {
+    const measures = rows.map(row => row.measures[type.measure]);
+    if (measures.some(item => item?.state !== 'count')) return null;
+    const total = measures.reduce((sum, item) => sum + item.total, 0);
+    if (total < 5) return null;
+    value = 100 * measures.reduce((sum, item) => sum + item.done, 0) / total;
+  } else {
+    const values = rows.map(type.select);
+    if (values.some(item => item == null) || (!type.count && values.length !== 1)) return null;
+    value = values.reduce((sum, item) => sum + item, 0);
+  }
+  return { value, source: 'Indicadores do período' };
+}
+
 function goalsPanel(client) {
-  const targets = goals[client.id] ?? (client.plan === 'Assessoria' ? {} : defaultGoals);
-  const mapped = Object.fromEntries(client.adoption.groups.flatMap(group => group.criteria).map(item => [item.key, item]));
-  const rows = CS.metrics.filter(item => Object.hasOwn(targets, item.key));
-  return `<section class="panel section-gap">${panelHead('Metas de uso', 'Compare a meta do próximo mês com a base da semana exibida.', button('goal-edit', 'Editar metas', client.id))}
-    ${rows.length ? `<div class="goal-list">${rows.map(item => {
-      const actual = mapped[item.key]?.valid ? mapped[item.key].rate : null;
-      const goal = targets[item.key];
-      return `<div><strong>${escapeHtml(item.name)}</strong><small>Meta de ${goal}%</small><progress aria-label="${escapeHtml(item.name)} · taxa na semana" value="${actual ?? 0}" max="100"></progress><small>${actual == null ? 'Sem base' : `${percentage(actual)} na semana · ${actual >= goal ? 'Meta atingida na base exibida' : 'Abaixo da meta'}`}</small></div>`;
-    }).join('')}</div>` : '<p class="empty">Nenhuma meta foi definida para esta oficina.</p>'}</section>`;
+  const entries = goalEntries(client);
+  return `<section class="panel">${panelHead('Metas da oficina', '', button('goal-edit', 'Adicionar meta', '', 'button'))}
+    ${entries.length ? `<div class="goal-list">${entries.map(goal => {
+      const type = goalTypes[goal.type];
+      const result = goalResult(client, goal, type);
+      const actual = result?.value;
+      const reached = actual != null && (type.maximum ? actual <= goal.target : actual >= goal.target);
+      const progress = actual == null ? null : reached ? 100 :
+        (type.maximum ? goal.target / actual : actual / goal.target) * 100;
+      const status = !goal.start || !goal.end ? 'Definir datas' : Schedule.today < goal.start ? 'Planejada' :
+        Schedule.today > goal.end ? 'Encerrada' : 'Em andamento';
+      return `<article class="goal-card">
+        <header><h3>${escapeHtml(type.label)}</h3>${tag(status)}</header>
+        <p class="goal-target">${type.maximum ? 'Até' : 'Pelo menos'} <strong>${goalValue(goal.target, type)}</strong></p>
+        <dl class="goal-dates"><div><dt>Início</dt><dd>${date(goal.start) || 'A definir'}</dd></div><div><dt>Fim</dt><dd>${date(goal.end) || 'A definir'}</dd></div></dl>
+        <div class="goal-progress">
+          ${progress == null ? '<div class="goal-track" aria-hidden="true"></div><small>Sem resultado registrado</small>' :
+            `<progress aria-label="Progresso da meta de ${escapeHtml(type.label)}" value="${progress}" max="100"></progress>
+            <small>Resultado de ${goalValue(actual, type)} · ${reached ? 'Meta atingida' : `${goalNumber.format(progress)}% do alvo`}</small><small>${result.source}</small>`}
+        </div>
+        ${button('goal-edit', 'Editar meta', goal.id, 'quiet goal-edit')}
+      </article>`;
+    }).join('')}</div>` : '<p class="empty">Adicione a primeira meta para esta oficina.</p>'}</section>`;
 }
 
 const adChannels = [['', 'Todos os canais'], ['Google', 'Google Ads'], ['Meta', 'Meta Ads']];

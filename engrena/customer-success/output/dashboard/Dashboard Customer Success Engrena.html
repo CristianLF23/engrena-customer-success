@@ -241,6 +241,12 @@ button.cockpit-metric:hover{border-color:#98b6f0;background:#fbfdff}
 .cockpit-metric.health-metric{padding-right:13px;gap:5px}
 .health-metric .tag,.health-metric .health-chip{justify-self:start}
 .kpi.health-metric .health-chip,.kpi.health-metric .tag{margin-top:8px}
+.history-trigger{display:block;min-height:28px;padding:4px 0;margin-top:4px;font-size:12px;text-align:left}
+.history-trigger:hover{text-decoration:underline;text-underline-offset:3px}
+.client-history{max-width:420px;margin-inline:auto}
+.client-history>p{color:var(--soft);font-size:13px;margin:0 0 9px}
+.client-history .chart-wrap{padding:0}
+.client-history .chart{margin-inline:auto}
 .bucket-button.overdue strong{background:var(--red-bg);color:var(--red)}
 .compact-list li{display:grid;grid-template-columns:33px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:57px}
 .compact-list time,.task-status time{font-size:12px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -262,9 +268,9 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .mini-tag{display:inline-flex;align-items:center;max-width:100%;padding:3px 7px;border-radius:5px;background:#edf2f8;color:#435b75;font-size:11px;font-weight:690;line-height:1.25}
 .mini-tag.engrena{color:var(--blue-deep);background:var(--blue-lite)}
 .mini-tag.office{color:var(--amber);background:var(--amber-bg)}
-.activity-summary,.goal-list{display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0 16px 15px}
-.activity-summary>div,.goal-list>div{padding:11px 0;border-top:1px solid var(--edge)}
-.activity-summary dt,.activity-summary small,.goal-list small{display:block;color:var(--soft);font-size:11px}
+.activity-summary{display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0 16px 15px}
+.activity-summary>div{padding:11px 0;border-top:1px solid var(--edge)}
+.activity-summary dt,.activity-summary small{display:block;color:var(--soft);font-size:11px}
 .activity-summary dd{font-size:22px;font-weight:720;margin:0;font-variant-numeric:tabular-nums}
 .activity-by-client summary{cursor:pointer;border-top:1px solid var(--edge);padding:12px 16px;min-height:44px;color:var(--blue-deep);font-weight:700}
 .activity-by-client tbody th{background:#fff}
@@ -290,8 +296,28 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .schedule-groups{display:grid;gap:9px}
 .schedule-group summary{padding:11px 15px;cursor:pointer;min-height:44px}
 .schedule-group summary span{float:right;color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
-.goal-list{grid-template-columns:repeat(3,minmax(0,1fr))}
-.goal-list progress{display:block;margin:6px 0}
+.schedule-goals{margin-top:8px}
+.goal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:12px;padding:0 16px 16px}
+.goal-card{min-width:0;display:flex;flex-direction:column;gap:10px;padding:13px 14px 7px;border:1px solid var(--edge);border-radius:8px}
+.goal-card header{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 8px;justify-content:space-between}
+.goal-card h3{font-size:15px;line-height:1.3;margin:0;text-wrap:balance}
+.goal-target{margin:0;color:var(--soft);font-size:13px}
+.goal-target strong{color:var(--ink);font-size:19px;overflow-wrap:anywhere}
+.goal-dates{display:flex;gap:8px 22px;flex-wrap:wrap;margin:0}
+.goal-dates dt,.goal-progress small{color:var(--soft);font-size:12px}
+.goal-dates dd{margin:1px 0 0;font-variant-numeric:tabular-nums;font-weight:650}
+.goal-progress{display:grid;gap:3px;margin-top:auto}
+.goal-progress progress,.goal-track{display:block;width:100%;max-width:none;height:8px;margin:2px 0 3px;border:0;border-radius:8px;background:#e8eef6;overflow:hidden;appearance:none}
+.goal-progress progress::-webkit-progress-bar{background:#e8eef6}
+.goal-progress progress::-webkit-progress-value{background:var(--blue);border-radius:8px}
+.goal-progress progress::-moz-progress-bar{background:var(--blue);border-radius:8px}
+.goal-edit{align-self:flex-start;min-height:34px;padding-inline:0}
+.goal-edit:hover{text-decoration:underline;text-underline-offset:3px}
+.goal-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.goal-form-row input{min-width:0}
+.goal-remove{border-top:1px solid var(--edge);padding-top:6px}
+.goal-remove summary{color:var(--red);cursor:pointer;padding:5px 0}
+.goal-remove p{margin:5px 0}
 .onboarding-data{margin-bottom:13px}
 .onboarding-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 .onboarding-fields dd{margin-top:3px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -307,7 +333,6 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .owner-pending .text-action{text-align:left}
 .owner-pending small,.health-actions small{display:block;color:var(--soft);font-size:12px}
 .owner-pending small.urgent-text{color:var(--red)}
-.health-guidance{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,370px);align-items:start;gap:14px}
 .health-actions li{border-top:1px solid var(--edge);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px}
 .health-actions h3{margin:0;font-size:14px}
 .health-actions p{margin:3px 0;color:var(--ink);font-size:13px}
@@ -331,7 +356,6 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .chart-compact .chart text{font-size:13px}
 .chart-compact .chart-short{display:block}
 .chart-compact .chart .chart-line{stroke-width:2.5}
-@media(max-width:930px){.health-guidance{grid-template-columns:1fr}.health-history{width:min(100%,395px)}}
 @media(max-width:480px){.health-metric{--ring-size:45px;--ring-number:17px}}
 .foot{min-height:54px}
 @media(max-width:1100px){.shell{grid-template-columns:190px minmax(0,1fr)}.mast-inner,.foot,#main{padding-inline:22px}.cockpit-metric{padding-right:45px}.metric-icon{right:9px;width:29px;height:29px}.metric-icon svg{width:16px;height:16px}}
@@ -347,7 +371,7 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
   .cockpit-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cockpit-metric{min-height:108px}
   .page-tools .period{min-width:135px;width:auto}.page-tools .button{font-size:12px;min-height:39px}
   .schedule-intro{display:grid}.work-list li{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}
-  .work-list .task-status{grid-column:1}.work-list .button{justify-self:end}.goal-list,.onboarding-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .work-list .task-status{grid-column:1}.work-list .button{justify-self:end}.onboarding-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:400px){.cockpit-grid .panel-head,.rank-list li,.compact-list li,.onboarding-preview li,.work-list li{padding-inline:11px}.cockpit-grid .panel-head .quiet{white-space:normal}.rank-list li{column-gap:7px;grid-template-columns:24px minmax(0,1fr) auto}.rank-client small{white-space:normal}.compact-list li{gap:7px;grid-template-columns:27px minmax(0,1fr) auto}.row-symbol{width:27px;height:27px}.row-symbol svg{width:16px}.schedule-group summary{padding-inline:10px}.activity-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.shell{display:block}.navigation-rail{display:none}.app-body{background:white}#main{padding:0}.page-tools{display:none}}
@@ -1221,7 +1245,7 @@ function scheduleView(client) {
       const opened = !archived && (group === plan.stage || items.some(item => item.id === plan.next?.id || item.id === overdue?.id));
       return `<details class="panel schedule-group"${opened ? ' open' : ''}><summary><strong>${escapeHtml(group)}</strong><span>${total} de ${items.length}</span></summary><ul class="work-list">${items.map(task => taskRow(task, client, true)).join('')}</ul></details>`;
     }).join('')}</div>${phase === 'post' && record.pastCycles?.length ? `<details class="panel section-gap schedule-group"><summary><strong>Ciclos anteriores</strong></summary><div class="inside">${record.pastCycles.map(cycle => `<p>Ciclo de ${date(cycle.start)} · ${cycle.tasks.length} tarefas tratadas</p>`).join('')}</div></details>` : ''}
-    ${phase === 'post' ? goalsPanel(client) : archived ? surveyPanel(client, record.survey) : ''}`;
+    ${phase === 'post' ? `<div class="schedule-goals">${profileButton(client, 'metas', 'Ver metas da oficina', 'quiet')}</div>` : archived ? surveyPanel(client, record.survey) : ''}`;
 }
 
 const onboardingFields = { contact: 'Responsável da oficina', scope: 'Serviços e canais combinados', objective: 'Meta de implantação', notes: 'Pendências e observações' };
@@ -1239,16 +1263,80 @@ function surveyPanel(client, survey) {
 }
 
 const defaultGoals = { firstReply: 85, followUp: 85, serviceValue: 90 };
+const goalTypes = {
+  ...Object.fromEntries(CS.metrics.map(item => [item.key, { label: item.name, unit: '%', measure: item.key }])),
+  firstReply: { label: 'Atendimento humano no prazo', unit: '%', measure: 'firstReply' },
+  quoteSent: { label: 'Orçamentos enviados no prazo', unit: '%', measure: 'quoteSent' },
+  responseTime: { label: 'Tempo médio de resposta', unit: 'min', maximum: true, select: row => row.speedAvg },
+  quotes: { label: 'Orçamentos enviados', unit: 'orçamentos', singular: 'orçamento', count: true, select: row => row.quotes },
+  closedBookings: { label: 'Agendamentos fechados', unit: 'agendamentos', singular: 'agendamento', count: true },
+  bookings: { label: 'Agendamentos criados', unit: 'agendamentos', singular: 'agendamento', count: true, select: row => row.booked },
+  contacts: { label: 'Contatos recebidos', unit: 'contatos', singular: 'contato', count: true, select: row => row.channels.reduce((sum, amount) => sum + amount, 0) },
+  answeredCalls: { label: 'Ligações atendidas', unit: 'ligações', singular: 'ligação', count: true, select: row => row.calls?.[1] },
+};
+const goalNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+function goalEntries(client) {
+  const saved = goals[client.id];
+  if (Array.isArray(saved)) return saved;
+  const examples = !saved && CS.seed[client.id] && client.plan !== 'Assessoria';
+  const targets = saved ?? (examples ? defaultGoals : {});
+  const [start, end] = examples ? CS.weeks[CS.latest] : ['', ''];
+  return Object.entries(targets).filter(([type, target]) => Object.hasOwn(goalTypes, type) && Number.isFinite(target))
+    .map(([type, target]) => ({ id: `legacy-${type}`, type, target, start, end, actual: null }));
+}
+
+function goalValue(value, type) {
+  const unit = value === 1 ? type.singular ?? type.unit : type.unit;
+  return `${goalNumber.format(value)}${unit === '%' ? '%' : ` ${unit}`}`;
+}
+
+function goalResult(client, goal, type) {
+  if (goal.actual != null) return { value: goal.actual, source: 'Registro manual' };
+  if (!goal.start || !goal.end || (!type.select && !type.measure)) return null;
+  const matching = CS.weeks.flatMap(([start, end], i) => start >= goal.start && end <= goal.end ? [i] : []);
+  if (!matching.length || CS.weeks[matching[0]][0] !== goal.start || CS.weeks[matching.at(-1)][1] !== goal.end) return null;
+  const rows = matching.map(i => CS.baseline(client, i, edits));
+  if (rows.some(row => !row)) return null;
+  let value;
+  if (type.measure) {
+    const measures = rows.map(row => row.measures[type.measure]);
+    if (measures.some(item => item?.state !== 'count')) return null;
+    const total = measures.reduce((sum, item) => sum + item.total, 0);
+    if (total < 5) return null;
+    value = 100 * measures.reduce((sum, item) => sum + item.done, 0) / total;
+  } else {
+    const values = rows.map(type.select);
+    if (values.some(item => item == null) || (!type.count && values.length !== 1)) return null;
+    value = values.reduce((sum, item) => sum + item, 0);
+  }
+  return { value, source: 'Indicadores do período' };
+}
+
 function goalsPanel(client) {
-  const targets = goals[client.id] ?? (client.plan === 'Assessoria' ? {} : defaultGoals);
-  const mapped = Object.fromEntries(client.adoption.groups.flatMap(group => group.criteria).map(item => [item.key, item]));
-  const rows = CS.metrics.filter(item => Object.hasOwn(targets, item.key));
-  return `<section class="panel section-gap">${panelHead('Metas de uso', 'Compare a meta do próximo mês com a base da semana exibida.', button('goal-edit', 'Editar metas', client.id))}
-    ${rows.length ? `<div class="goal-list">${rows.map(item => {
-      const actual = mapped[item.key]?.valid ? mapped[item.key].rate : null;
-      const goal = targets[item.key];
-      return `<div><strong>${escapeHtml(item.name)}</strong><small>Meta de ${goal}%</small><progress aria-label="${escapeHtml(item.name)} · taxa na semana" value="${actual ?? 0}" max="100"></progress><small>${actual == null ? 'Sem base' : `${percentage(actual)} na semana · ${actual >= goal ? 'Meta atingida na base exibida' : 'Abaixo da meta'}`}</small></div>`;
-    }).join('')}</div>` : '<p class="empty">Nenhuma meta foi definida para esta oficina.</p>'}</section>`;
+  const entries = goalEntries(client);
+  return `<section class="panel">${panelHead('Metas da oficina', '', button('goal-edit', 'Adicionar meta', '', 'button'))}
+    ${entries.length ? `<div class="goal-list">${entries.map(goal => {
+      const type = goalTypes[goal.type];
+      const result = goalResult(client, goal, type);
+      const actual = result?.value;
+      const reached = actual != null && (type.maximum ? actual <= goal.target : actual >= goal.target);
+      const progress = actual == null ? null : reached ? 100 :
+        (type.maximum ? goal.target / actual : actual / goal.target) * 100;
+      const status = !goal.start || !goal.end ? 'Definir datas' : Schedule.today < goal.start ? 'Planejada' :
+        Schedule.today > goal.end ? 'Encerrada' : 'Em andamento';
+      return `<article class="goal-card">
+        <header><h3>${escapeHtml(type.label)}</h3>${tag(status)}</header>
+        <p class="goal-target">${type.maximum ? 'Até' : 'Pelo menos'} <strong>${goalValue(goal.target, type)}</strong></p>
+        <dl class="goal-dates"><div><dt>Início</dt><dd>${date(goal.start) || 'A definir'}</dd></div><div><dt>Fim</dt><dd>${date(goal.end) || 'A definir'}</dd></div></dl>
+        <div class="goal-progress">
+          ${progress == null ? '<div class="goal-track" aria-hidden="true"></div><small>Sem resultado registrado</small>' :
+            `<progress aria-label="Progresso da meta de ${escapeHtml(type.label)}" value="${progress}" max="100"></progress>
+            <small>Resultado de ${goalValue(actual, type)} · ${reached ? 'Meta atingida' : `${goalNumber.format(progress)}% do alvo`}</small><small>${result.source}</small>`}
+        </div>
+        ${button('goal-edit', 'Editar meta', goal.id, 'quiet goal-edit')}
+      </article>`;
+    }).join('')}</div>` : '<p class="empty">Adicione a primeira meta para esta oficina.</p>'}</section>`;
 }
 
 const adChannels = [['', 'Todos os canais'], ['Google', 'Google Ads'], ['Meta', 'Meta Ads']];
@@ -1317,7 +1405,7 @@ let currentView = 'overview';
 let clientId = '';
 let detailSection = 'nota';
 let scheduleSection = '';
-const detailSections = { nota: 'Visão do cliente', cronograma: 'Cronograma', ads: 'Anúncios', prioridades: 'Prioridades' };
+const detailSections = { nota: 'Visão do cliente', cronograma: 'Cronograma', metas: 'Metas', ads: 'Anúncios', prioridades: 'Prioridades' };
 let priorView = 'clients';
 let noticeTimer;
 let modalSource;
@@ -1600,7 +1688,6 @@ function detailView() {
   const health = accountHealth(client);
   const records = interventions.filter(item => item.client === client.id && item.date <= CS.weeks[index][1]).sort((a, b) => b.date.localeCompare(a.date));
   const alerts = listAlerts().filter(item => item.client === client.id);
-  const history = CS.weeks.map((_, i) => CS.score(client, CS.baseline(client, i, edits)).value);
   const feedback = CS.weeks.slice(0, index + 1).map((week, i) => [week[2], CS.baseline(client, i, edits)?.scoreFeedback]).filter(([, rating]) => rating != null);
   const count = row?.channels.reduce((sum, amount) => sum + amount, 0);
   const conversationStats = row ? [
@@ -1627,14 +1714,12 @@ function detailView() {
     </div>`;
   const sections = {
     nota: () => `${pendingByOwner(client, health)}
-      <div class="health-guidance section-gap">
-        <section class="panel" aria-labelledby="review-title">
-          <div class="panel-head"><h2 id="review-title" tabindex="-1">O que revisar na operação</h2></div>
-          <div class="inside" id="operation-reviews">${scoreBreakdown(client)}</div>
-        </section>
-        <section class="panel health-history">${panelHead('Histórico operacional')}${chart('detail-chart', history, 'client')}</section>
-      </div>${operationDrawers()}`,
+      <section class="panel section-gap" aria-labelledby="review-title">
+        <div class="panel-head"><h2 id="review-title" tabindex="-1">O que revisar na operação</h2></div>
+        <div class="inside" id="operation-reviews">${scoreBreakdown(client)}</div>
+      </section>${operationDrawers()}`,
     cronograma: () => scheduleView(client),
+    metas: () => goalsPanel(client),
     ads: () => clientAdsView(client),
     prioridades: () => `<section class="panel panel-pad"><h2>Pendências por área</h2>
       <p>O painel reúne situações para revisar na fila de Prioridades e confirmar na conversa ou no card.</p>
@@ -1654,7 +1739,9 @@ function detailView() {
       <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p></div></div>${interval()}
     </div>
     <div class="kpis">
-      <div class="kpi health-metric"><p>Saúde da conta</p>${healthBadge(health)}</div>
+      <div class="kpi health-metric"><p>Saúde da conta</p>${healthBadge(health)}
+        ${button('health-history', 'Ver histórico', client.id, 'quiet history-trigger')}
+      </div>
       ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, score.coverage != null && score.coverage < 70 ? 'Mínimo de 70% para gerar nota' : '')}
       ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, '')}
       ${kpi('Risco de cancelamento', client.risk, `${client.alerts.length} alertas ativos na semana`, client.risk === 'Alto' ? 'risk' : '')}
@@ -1764,10 +1851,17 @@ function navigation(view, focus = true) {
 
 function setPeriod(period, target) {
   if (!CS.weeks[period]) return;
+  const fromHistory = target === 'chart' && dialog.open && dialogContent.querySelector('.chart-compact');
+  if (fromHistory) {
+    modalSource = null;
+    dialog.close();
+  }
   index = period;
   if (!portfolio().some(item => item.id === filters.alertClient)) filters.alertClient = '';
   render();
-  if (target === 'chart') {
+  if (fromHistory) {
+    workspace.querySelector('[data-action="health-history"]')?.focus({ preventScroll: true });
+  } else if (target === 'chart') {
     workspace.querySelector(`[data-action="week"][data-value="${period}"]`)?.focus({ preventScroll: true });
   } else {
     workspace.querySelector('[data-period]')?.focus({ preventScroll: true });
@@ -1780,13 +1874,23 @@ function modal(title, body, trigger) {
   dialog.showModal();
 }
 
+function healthHistory(id, trigger) {
+  const client = catalog[id];
+  if (!client || currentView !== 'detail' || clientId !== id) return;
+  const values = CS.weeks.map((_, week) => CS.score(client, CS.baseline(client, week, edits)).value);
+  modal('Histórico operacional', `<div class="client-history">
+    ${values.some(value => value != null) ? '<p>Selecione uma semana no gráfico para abrir seus indicadores.</p>' : ''}
+    ${chart('detail-chart', values, 'client')}
+  </div>`, trigger);
+}
+
 function method(trigger) {
   modal('Metodologia de acompanhamento', `
     <p><strong>Pontuação de 0 a 100.</strong> Divida a taxa observada pela meta, limite a 100% e multiplique pelo peso. Some os pontos, divida pela soma dos pesos válidos e multiplique por 100. Arredonde para o inteiro mais próximo.</p>
     ${statList(CS.groups.map(group => [group.name, `${group.weight} pontos de peso`]))}
     <p><strong>Cobertura.</strong> A nota exige 70% do peso aplicável e critérios válidos em pelo menos dois blocos. Conversas e Prioridades comerciais precisam ter pelo menos metade do próprio peso aplicável com dados válidos. A base mínima é de cinco casos por critério. Zero oportunidades comprovadas retira o critério do peso aplicável.</p>
     <p><strong>Faixas.</strong> Saudável de 85 a 100. Atenção de 60 a 84. Crítico de 0 a 59. Assessoria sem ChatEngrena acompanha demanda, satisfação e risco.</p>
-    <p><strong>Responsabilidade da oficina.</strong> A nota considera as ações que dependem da equipe. Kanban, pós-venda automático e falhas da IA são acompanhados fora da pontuação. Na ficha, abra Nota de saúde para ver os prazos e o cálculo de cada critério.</p>
+    <p><strong>Responsabilidade da oficina.</strong> A nota considera as ações que dependem da equipe. Kanban, pós-venda automático e falhas da IA são acompanhados fora da pontuação. Abra a Visão do cliente para ver o que revisar e o histórico da nota.</p>
     <p><strong>Tarefas e saúde da conta.</strong> Na semana mais recente, cada tarefa vencida ou em correção atribuída à Engrena ou à oficina desconta 3 pontos da nota operacional, até 18. Uma tarefa que se encaixa nos dois casos conta uma vez. Tarefas com causa a verificar permanecem visíveis. A data simulada da agenda é ${date(Schedule.today)}.</p>
     <p><strong>Anúncios.</strong> A taxa de conversão divide as conversões pelos cliques. CTR divide cliques por impressões. O custo por conversão divide investimento por conversões. Para contas e para a carteira, os indicadores usam as somas das campanhas.</p>
     <p><strong>Risco alto.</strong> Intenção de cancelar, falha crítica aberta ou avaliação de 3 ou menos. A receita em risco soma as mensalidades fictícias da Engrena desses contratos. A satisfação e os valores que a oficina registrou aparecem separadamente.</p>
@@ -1998,22 +2102,70 @@ function storeTask(form) {
   save('Tarefa atualizada.');
 }
 
-function goalDialog(id, trigger) {
-  if (!catalog[id]) return;
-  const targets = goals[id] ?? (catalog[id].plan === 'Assessoria' ? {} : defaultGoals);
-  modal('Editar metas de uso', `<form id="goal-form" class="edit-grid" data-client="${escapeHtml(id)}">
-    <p class="help">Defina o percentual esperado. Deixe um campo vazio para retirar essa meta.</p>
-    ${CS.metrics.map(item => `<label class="field">${escapeHtml(item.name)}<input type="number" min="0" max="100" name="${item.key}" value="${targets[item.key] ?? ''}"></label>`).join('')}
-    <div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar metas</button></div>
-  </form>`, trigger);
+function updateGoalFields(form) {
+  const type = goalTypes[form.elements.type.value];
+  const unit = type.count ? 'quantidade' : type.unit;
+  form.querySelector('[data-goal-target]').textContent = `${type.maximum ? 'Limite da meta' : 'Valor da meta'} (${unit})`;
+  form.querySelector('[data-goal-actual]').textContent = `Resultado registrado (${unit})`;
+  for (const name of ['target', 'actual']) {
+    const field = form.elements[name];
+    field.step = type.count ? '1' : '0.1';
+    if (type.unit === '%') field.max = '100';
+    else field.removeAttribute('max');
+  }
 }
 
-function storeGoals(form) {
+function goalDialog(id, trigger) {
+  const client = catalog[clientId];
+  if (!client || detailSection !== 'metas') return;
+  const goal = goalEntries(client).find(item => item.id === id);
+  if (id && !goal) return;
+  const options = Object.entries(goalTypes).map(([key, item]) => [key, item.label]);
+  modal(goal ? 'Editar meta' : 'Adicionar meta', `<form id="goal-form" class="edit-grid" data-id="${escapeHtml(id)}">
+    <label class="field">Tipo de meta<select name="type" required>${choices(options, goal?.type || 'firstReply')}</select></label>
+    <div class="goal-form-row">
+      <label class="field">Início<input type="date" name="start" required value="${escapeHtml(goal?.start ?? Schedule.today)}"></label>
+      <label class="field">Fim<input type="date" name="end" required value="${escapeHtml(goal?.end ?? '')}"></label>
+    </div>
+    <label class="field"><span data-goal-target>Valor da meta</span><input type="number" name="target" required min="0" value="${goal?.target ?? ''}"></label>
+    <label class="field"><span data-goal-actual>Resultado registrado</span><input type="number" name="actual" min="0" value="${goal?.actual ?? ''}" aria-describedby="goal-actual-help"></label>
+    <p class="help" id="goal-actual-help">Opcional. Deixe em branco para usar os indicadores do período, quando disponíveis.</p>
+    <p class="error" role="alert"></p>
+    <div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar meta</button></div>
+    ${goal ? '<details class="goal-remove"><summary>Remover meta</summary><p class="help">Confirme para excluir esta meta e o progresso registrado.</p><button class="button secondary" type="submit" value="remove" formnovalidate>Confirmar remoção</button></details>' : ''}
+  </form>`, trigger);
+  updateGoalFields(dialogContent.querySelector('#goal-form'));
+}
+
+function storeGoal(form, remove) {
+  const client = catalog[clientId];
+  if (!client || detailSection !== 'metas') return;
+  const entries = goalEntries(client);
+  const id = form.dataset.id;
+  const stored = entries.find(item => item.id === id);
+  if (id && !stored) return;
+  if (remove) {
+    if (!stored) return;
+    goals[clientId] = entries.filter(item => item.id !== id);
+    closeAndRender('goal-edit', '');
+    save('Meta removida.');
+    return;
+  }
   const values = new FormData(form);
-  const id = form.dataset.client;
-  goals[id] = Object.fromEntries(CS.metrics.filter(item => values.get(item.key) !== '').map(item => [item.key, Number(values.get(item.key))]));
-  closeAndRender('goal-edit', id);
-  save('Metas atualizadas.');
+  const type = values.get('type');
+  const start = values.get('start');
+  const end = values.get('end');
+  if (!Object.hasOwn(goalTypes, type) || !start || !end || end < start) {
+    form.querySelector('.error').textContent = 'Escolha um tipo e informe um fim igual ou posterior ao início.';
+    form.elements.end.focus();
+    return;
+  }
+  const target = Number(values.get('target'));
+  const actual = values.get('actual') === '' ? null : Number(values.get('actual'));
+  const goal = { id: id || (globalThis.crypto?.randomUUID?.() || `goal-${Date.now()}`), type, start, end, target, actual };
+  goals[clientId] = stored ? entries.map(item => item.id === id ? goal : item) : [goal, ...entries];
+  closeAndRender('goal-edit', goal.id);
+  save('Meta salva.');
 }
 
 function onboardingDialog(id, trigger) {
@@ -2116,6 +2268,7 @@ document.addEventListener('click', event => {
     workspace.querySelector('[data-filter="search"]')?.focus();
   }
   if (action === 'client') openProfile(value, target.dataset.section);
+  if (action === 'health-history') healthHistory(value, target);
   if (action === 'review-resolve' || action === 'review-reopen') updateReview(value, action === 'review-resolve', target);
   if (action === 'new-client') newClientDialog(target);
   if (action === 'task-edit') taskDialog(value, target);
@@ -2194,6 +2347,11 @@ document.addEventListener('input', event => {
 
 document.addEventListener('change', event => {
   const field = event.target;
+  if (field.form?.id === 'goal-form' && field.name === 'type') {
+    field.form.elements.target.value = '';
+    field.form.elements.actual.value = '';
+    updateGoalFields(field.form);
+  }
   if ('period' in field.dataset) setPeriod(Number(field.value), 'select');
   const cockpitFilter = field.dataset.cockpitFilter;
   if (cockpitFilter) {
@@ -2235,7 +2393,7 @@ dialog.addEventListener('submit', event => {
   if (event.target.id === 'intervention-form') storeIntervention(event.target);
   if (event.target.id === 'new-client-form') storeNewClient(event.target);
   if (event.target.id === 'task-form') storeTask(event.target);
-  if (event.target.id === 'goal-form') storeGoals(event.target);
+  if (event.target.id === 'goal-form') storeGoal(event.target, event.submitter?.value === 'remove');
   if (event.target.id === 'onboarding-form') storeOnboarding(event.target);
   if (event.target.id === 'survey-form') storeSurvey(event.target);
 });
