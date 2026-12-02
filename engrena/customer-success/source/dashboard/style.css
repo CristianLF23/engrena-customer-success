@@ -128,18 +128,6 @@ tbody tr:hover{background:#f8fbff}
 .detail-controls,.detail-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .detail-controls{justify-content:space-between;margin-bottom:17px}
 .priority-pair{align-items:start}
-.score-breakdown{display:grid;gap:10px}
-.score-insight{padding:13px 15px;border-left:3px solid var(--blue);background:var(--blue-lite);border-radius:6px}
-.score-insight p,.score-insight ul{margin:4px 0 0;color:var(--soft)}
-.score-insight ul{padding-inline-start:22px}
-.score-group{border:1px solid var(--edge);border-radius:8px}
-.score-group summary{cursor:pointer;min-height:44px;padding:11px 14px;line-height:1.5}
-.score-group summary>span{display:block;margin-left:17px;color:var(--blue-deep)}
-.score-group small{display:block;color:var(--soft);font-size:12px}
-.score-criterion{padding:12px 14px;border-top:1px solid var(--edge)}
-.score-criterion header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 18px}
-.score-criterion h3{font-size:15px;margin:0}
-.score-criterion p{margin:7px 0 0;color:var(--soft);font-size:13px;max-width:86ch}
 .edit-group{min-width:0;border:1px solid var(--edge);border-radius:8px;padding:8px 10px 10px}
 .edit-group legend{padding:0 5px;font-weight:700}
 .edit-group .edit-row{margin-bottom:8px}
@@ -228,11 +216,22 @@ button.cockpit-metric:hover{border-color:#98b6f0;background:#fbfdff}
 .rank-client small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .text-action{padding:0;border:0;background:transparent;text-align:left;min-height:25px;max-width:100%;color:var(--ink);font-weight:730;overflow-wrap:anywhere}
 .text-action:hover{text-decoration:underline;text-underline-offset:3px;color:var(--blue-deep)}
-.health-chip{display:grid;min-width:62px;justify-items:center;font-size:22px;line-height:1.06;font-weight:760;font-variant-numeric:tabular-nums;padding:6px 8px;border-radius:8px;background:#edf2f8;color:var(--soft)}
-.health-chip small{font-size:10px;margin-top:4px;font-weight:680}
-.health-chip.red,.bucket-button.overdue strong{background:var(--red-bg);color:var(--red)}
-.health-chip.amber{background:var(--amber-bg);color:var(--amber)}
-.health-chip.green{background:var(--green-bg);color:var(--green)}
+.health-chip{display:inline-flex;align-items:center;gap:7px;line-height:1.15;color:var(--soft);--ring-track:#e5ebf3}
+.health-chip.red{color:var(--red);--ring-track:#f2d7de}
+.health-chip.amber{color:var(--amber);--ring-track:#f3e1c0}
+.health-chip.green{color:var(--green);--ring-track:#d6ebde}
+.health-ring{width:var(--ring-size,44px);aspect-ratio:1;flex:none;display:grid;place-items:center;font-size:var(--ring-number,15px);font-weight:770;font-variant-numeric:tabular-nums}
+.health-ring svg,.health-ring>span{grid-area:1/1}
+.health-ring svg{width:100%;height:auto;fill:none;stroke-width:4}
+.ring-track{stroke:var(--ring-track)}
+.ring-value{stroke:currentColor;stroke-linecap:round}
+.health-label{font-size:11px;font-weight:690}
+.rank-list .health-chip{flex-direction:column;gap:2px;min-width:55px}
+.health-metric{--ring-size:54px;--ring-number:20px}
+.cockpit-metric.health-metric{padding-right:13px;gap:5px}
+.health-metric .tag,.health-metric .health-chip{justify-self:start}
+.kpi.health-metric .health-chip,.kpi.health-metric .tag{margin-top:8px}
+.bucket-button.overdue strong{background:var(--red-bg);color:var(--red)}
 .compact-list li{display:grid;grid-template-columns:33px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:57px}
 .compact-list time,.task-status time{font-size:12px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
 .compact-list .text-action{font-size:13px;line-height:1.2}
@@ -270,11 +269,14 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .task-status.green small{color:var(--green)}
 .task-copy small{line-height:1.42}
 .schedule-intro{display:flex;justify-content:space-between;align-items:start;gap:13px;margin-bottom:13px}
-.schedule-intro .mini-tags,.schedule-intro .help{margin-top:6px}
+.schedule-switch{display:flex;gap:5px;width:fit-content;max-width:100%;padding:3px;margin-bottom:12px;border:1px solid var(--edge);border-radius:9px;background:var(--white)}
+.schedule-switch button{min-height:40px;padding:7px 14px;border:0;border-radius:6px;background:transparent;color:var(--soft);font-size:13px;font-weight:690}
+.schedule-switch button[aria-pressed="true"]{background:var(--blue-lite);color:var(--blue-deep)}
+.schedule-switch button:hover{color:var(--blue-deep);background:var(--blue-lite)}
 .schedule-intro p,.schedule-summary p,.schedule-summary small{margin:3px 0;font-size:13px;color:var(--soft)}
 .schedule-summary small{display:block;font-size:11px}
 .schedule-summary .urgent-text{color:var(--red)}
-.schedule-summary .button{margin-top:8px}
+.schedule-intro .button{margin-top:8px}
 .schedule-groups{display:grid;gap:9px}
 .schedule-group summary{padding:11px 15px;cursor:pointer;min-height:44px}
 .schedule-group summary span{float:right;color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
@@ -284,10 +286,28 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .onboarding-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 .onboarding-fields dd{margin-top:3px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .filter-row .campaign-filter{width:min(320px,100%)}
-.health-calculation .inside{padding-bottom:14px}
-.health-formula{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
-.health-formula>strong{font-size:23px;font-variant-numeric:tabular-nums}
-.health-calculation .help{margin:4px 0 7px}
+.owner-pending-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.owner-pending{border:1px solid var(--edge);border-inline-start:3px solid #8195aa;border-radius:8px;padding:10px 13px;background:#f9fbfe}
+.owner-pending.engrena{border-inline-start-color:var(--blue)}
+.owner-pending.office{border-inline-start-color:#a06c20}
+.owner-pending h3{font-size:14px;margin:0;display:flex;gap:7px;align-items:center}
+.owner-pending h3 span{background:#e9eff8;border-radius:20px;font-size:11px;padding:2px 7px}
+.owner-pending ul,.health-actions{list-style:none;padding:0;margin:0}
+.owner-pending li{border-top:1px solid var(--edge);margin-top:7px;padding-top:5px}
+.owner-pending .text-action{text-align:left}
+.owner-pending small,.health-actions small{display:block;color:var(--soft);font-size:12px}
+.owner-pending small.urgent-text{color:var(--red)}
+.health-guidance{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,370px);align-items:start;gap:14px}
+.health-actions li{border-top:1px solid var(--edge);padding:10px 0}
+.health-actions h3{margin:0;font-size:14px}
+.health-actions p{margin:3px 0;color:var(--ink);font-size:13px}
+.more-health-actions summary{min-height:40px;cursor:pointer;padding:8px 0;color:var(--blue-deep);font-size:13px;font-weight:670}
+.chart-compact .chart{display:block;max-width:365px}
+.chart-compact .chart text{font-size:13px}
+.chart-compact .chart-short{display:block}
+.chart-compact .chart .chart-line{stroke-width:2.5}
+@media(max-width:930px){.health-guidance{grid-template-columns:1fr}.health-history{width:min(100%,395px)}}
+@media(max-width:480px){.health-metric{--ring-size:45px;--ring-number:17px}}
 .foot{min-height:54px}
 @media(max-width:1100px){.shell{grid-template-columns:190px minmax(0,1fr)}.mast-inner,.foot,#main{padding-inline:22px}.cockpit-metric{padding-right:45px}.metric-icon{right:9px;width:29px;height:29px}.metric-icon svg{width:16px;height:16px}}
 @media(max-width:930px){.cockpit-grid{grid-template-columns:1fr}.activity-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.pagehead{align-items:flex-start}}

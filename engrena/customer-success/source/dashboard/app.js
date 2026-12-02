@@ -31,6 +31,7 @@ let index = CS.latest;
 let currentView = 'overview';
 let clientId = '';
 let detailSection = 'nota';
+let scheduleSection = '';
 const detailSections = { nota: 'Nota de saúde', cronograma: 'Cronograma', conversas: 'Conversas', ads: 'Anúncios', prioridades: 'Prioridades', patio: 'Agenda e pátio', resultados: 'Resultados', kanban: 'Kanban' };
 let priorView = 'clients';
 let noticeTimer;
@@ -102,11 +103,14 @@ function kpi(label, value, detail, kind = '') {
 }
 
 function chart(id, values, kind = 'portfolio') {
-  const width = 674;
-  const left = 42;
-  const right = 610;
-  const top = 19;
-  const bottom = 149;
+  const compact = kind === 'client';
+  const width = compact ? 365 : 674;
+  const height = compact ? 124 : 181;
+  const left = compact ? 36 : 42;
+  const right = compact ? 339 : 610;
+  const top = compact ? 14 : 19;
+  const bottom = compact ? 94 : 149;
+  const dateY = height - 7;
   const x = i => left + (right - left) * i / (CS.weeks.length - 1);
   const y = value => bottom - value / 100 * (bottom - top);
   const format = kind === 'client' ? n : decimal;
@@ -117,7 +121,7 @@ function chart(id, values, kind = 'portfolio') {
     d += `${i > 0 && points[i - 1].i === point.i - 1 ? 'L' : 'M'} ${point.x} ${point.y} `;
   });
   const selected = points.find(point => point.i === index);
-  const grid = [100, 75, 50, 25, 0].map(value => `<line class="grid" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 10}" y="${y(value) + 4}" text-anchor="end">${value.toLocaleString('pt-BR')}</text>`).join('');
+  const grid = (compact ? [100, 50, 0] : [100, 75, 50, 25, 0]).map(value => `<line class="grid" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">${value.toLocaleString('pt-BR')}</text>`).join('');
   const controls = points.map(point => {
     const active = point.i === index;
     return `<g class="chart-trigger ${active ? 'current' : ''}" role="button" tabindex="0" aria-pressed="${active}" aria-label="Semana ${CS.weeks[point.i][2]}, nota ${format(point.value)}" data-action="week" data-value="${point.i}">
@@ -127,8 +131,8 @@ function chart(id, values, kind = 'portfolio') {
       <circle class="point" cx="${point.x}" cy="${point.y}" r="5.5"/>
     </g>`;
   }).join('');
-  return `<div class="chart-wrap">
-    ${points.length ? `<svg viewBox="0 0 ${width} 181" class="chart" role="group" aria-labelledby="${id}">
+  return `<div class="chart-wrap${compact ? ' chart-compact' : ''}">
+    ${points.length ? `<svg viewBox="0 0 ${width} ${height}" class="chart" role="group" aria-labelledby="${id}">
       <title id="${id}">Histórico ${kind === 'portfolio' ? 'da média da carteira' : 'da nota da oficina'} por semana</title>
       <g aria-hidden="true">${grid}
       ${contiguous ? `<path class="chart-area" d="${d}L ${points.at(-1).x} ${bottom} L ${points[0].x} ${bottom} Z"/>` : ''}
@@ -138,11 +142,12 @@ function chart(id, values, kind = 'portfolio') {
         const short = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
           .format(new Date(`${w[0]}T12:00:00Z`)).replace(' de ', ' ').replace('.', '');
         const selectedClass = i === index ? ' selected-label' : '';
-        return `<text x="${x(i)}" y="174" text-anchor="middle" class="chart-long${selectedClass}">${w[2]}</text>
-          <text x="${x(i)}" y="174" text-anchor="middle" class="chart-short${selectedClass}">${short}</text>`;
+        return `${compact ? '' : `<text x="${x(i)}" y="${dateY}" text-anchor="middle" class="chart-long${selectedClass}">${w[2]}</text>`}
+          <text x="${x(i)}" y="${dateY}" text-anchor="middle" class="chart-short${selectedClass}">${short}</text>`;
       }).join('')}</g>
       ${controls}</svg>` : '<p class="empty">A série ainda não tem notas calculáveis.</p>'}
-    <div class="chart-foot"><span>${weekLabel(index)}</span><strong>${values[index] === null ? 'Sem base na semana' : `Nota ${format(values[index])} de 100`}</strong></div>
+    ${compact ? '' : `<div class="chart-foot"><span>${weekLabel(index)}</span>
+      ${values[index] === null ? tag('Sem base') : healthBadge({ score: Math.round(values[index]), label: healthLevel(Math.round(values[index])) })}</div>`}
   </div>`;
 }
 
@@ -181,7 +186,7 @@ function clientTable() {
         const health = accountHealth(client);
         const schedule = health.schedule;
         return `<tr><td>${button('client', client.name, client.id, 'client-link')}<small>${escapeHtml(client.plan)} · ${escapeHtml(client.owner)}</small></td>
-         <td>${health.score != null ? `<strong>${n(health.score)}/100</strong> ` : ''}${tag(health.label)}${health.penalty ? `<small>${n(health.penalty)} pts por pendências</small>` : ''}</td>
+         <td>${healthBadge(health)}</td>
          <td><strong>${escapeHtml(schedule.stage)}</strong><small>${schedule.done} de ${schedule.total} tarefas</small></td>
          <td>${delayBadges(health.flags)}</td><td>${tag(client.risk)}</td><td>${schedule.next ? `<strong>${escapeHtml(schedule.next.title)}</strong><small>${date(schedule.next.due)}</small>` : '<span class="help">Sem tarefa programada</span>'}</td></tr>`;
       }).join('')}</tbody></table></div><div class="table-result" role="status">${list.length} oficinas com os filtros atuais</div>` :
@@ -254,21 +259,19 @@ function interventionCard(item) {
 }
 
 function scoreBreakdown(score) {
-  if (!score.groups.length) return '<p class="empty">A saúde operacional é calculada para oficinas com ChatEngrena e base disponível.</p>';
-  const top = score.gaps[0];
-  const explanation = score.blockers.length ? `<div class="score-insight"><strong>O que falta para calcular</strong><ul>${score.blockers.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ul></div>` :
-    top ? `<div class="score-insight"><strong>Onde começar · ${escapeHtml(top.name)}</strong><p>Este critério tirou ${decimal(top.loss)} pontos da nota. ${escapeHtml(top.action)}</p></div>` :
-      '<div class="score-insight"><strong>Metas atingidas nos critérios calculados</strong></div>';
-  return `<div class="inside score-breakdown">${explanation}${score.groups.map((group, i) => `<details class="score-group"${(top ? group.criteria.includes(top) : i === 0) ? ' open' : ''}>
-    <summary><strong>${escapeHtml(group.name)}</strong><span>${group.earned == null ? 'Sem contribuição calculada' : `${decimal(group.earned)} de ${decimal(group.maximum)} pontos na nota`}<small>${group.valid} de ${group.applicable} pontos de peso aplicável têm base · Peso original ${group.weight}</small></span></summary>
-    <div class="score-criteria">${group.criteria.map(item => {
-      const status = item.state === 'missing' ? 'Fonte indisponível' : item.total === 0 ? 'Sem casos elegíveis' :
-        `${n(item.done)} de ${n(item.total)} · ${decimal(item.rate)}%${item.valid ? '' : ' · Amostra pequena'}`;
-      return `<article class="score-criterion"><header><div><h3>${escapeHtml(item.name)}</h3><small>${status} · Meta ${item.goal}% · Peso ${item.weight}</small></div>
-        <div>${item.loss === null ? 'Sem efeito direto calculado' : item.loss < 0.05 ? 'Sem perda de pontos' : `${decimal(item.loss)} pontos perdidos`}<small>${item.valid ? `${n(item.total - item.done)} casos fora do critério` : 'Base mínima de 5 casos'}</small></div></header>
-        <p><strong>Entra na base</strong> ${escapeHtml(item.cases)} <strong>Conta como feito</strong> ${escapeHtml(item.success)}</p>
-        ${item.rate != null && item.rate < item.goal ? `<p><strong>Como revisar</strong> ${escapeHtml(item.action)}</p>` : ''}</article>`;
-    }).join('')}</div></details>`).join('')}</div>`;
+  if (score.label === 'Não se aplica') return '<p class="empty">A nota operacional se aplica às oficinas que usam o ChatEngrena.</p>';
+  if (score.value == null) {
+    const areas = score.groups.filter(group => group.valid < group.applicable).map(group => group.name);
+    return `<p class="empty">Confira se há dados suficientes para calcular a nota${areas.length ? ` em ${escapeHtml(areas.join(', '))}` : ' no ChatEngrena'}.</p>`;
+  }
+  if (!score.gaps.length) return '<p class="empty">Os indicadores com dados suficientes atingiram as metas.</p>';
+  const actions = items => `<ul class="health-actions">${items.map(item => `<li>
+    <h3>${escapeHtml(item.name)}</h3>
+    <p>${escapeHtml(item.action)}</p>
+    <small>${n(item.done)} de ${n(item.total)} casos no prazo · Meta ${item.goal}%</small>
+  </li>`).join('')}</ul>`;
+  return `<div class="inside">${actions(score.gaps.slice(0, 3))}
+    ${score.gaps.length > 3 ? `<details class="more-health-actions"><summary>Ver outras verificações (${score.gaps.length - 3})</summary>${actions(score.gaps.slice(3))}</details>` : ''}</div>`;
 }
 
 function statList(rows) {
@@ -311,11 +314,11 @@ function detailView() {
   const available = row && client.plan !== 'Assessoria';
   const noOperation = '<p>Dados operacionais indisponíveis nesta semana.</p>';
   const sections = {
-    nota: () => `<section class="panel health-calculation">${panelHead('Pendências e saúde da conta', 'Desconto por tarefas vencidas ou em correção.', profileButton(client, 'cronograma', 'Ver cronograma'))}
-      <div class="inside"><div class="health-formula">${healthBreakdown(health) || '<span>Nota operacional indisponível</span>'}${health.score == null ? '' : ` <strong>${n(health.score)}/100</strong>`}</div>
-      <p class="help">${index === CS.latest ? 'Pendências na agenda da data simulada.' : 'No histórico, a saúde mostra a base operacional da semana.'}</p>${delayBadges(health.flags)}</div></section>
-      <section class="panel section-gap">${panelHead('Composição da nota operacional', 'Abra cada bloco para conferir os casos, o prazo e os pontos perdidos.')}${scoreBreakdown(score)}</section>
-      <section class="panel section-gap">${panelHead('Histórico da nota operacional')}${chart('detail-chart', history, 'client')}</section>`,
+    nota: () => `${pendingByOwner(client, health)}
+      <div class="health-guidance section-gap">
+        <section class="panel">${panelHead('O que revisar na operação')}${scoreBreakdown(score)}</section>
+        <section class="panel health-history">${panelHead('Histórico operacional')}${chart('detail-chart', history, 'client')}</section>
+      </div>`,
     cronograma: () => scheduleView(client),
     ads: () => clientAdsView(client),
     conversas: () => `<section class="panel panel-pad"><h2>Demanda e atendimento</h2><p>Contatos por origem identificada. Ligações têm contagem própria.</p>${conversationStats.length ? statList(conversationStats) : noOperation}</section>`,
@@ -350,9 +353,9 @@ function detailView() {
       <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p></div></div>${interval()}
     </div>
     <div class="kpis">
-      ${kpi('Saúde da conta', health.score == null ? health.label : `${n(health.score)} de 100`, health.score == null ? 'Base operacional indisponível' : health.label)}
-      ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, 'Peso dos indicadores válidos')}
-      ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, 'Avaliação da oficina')}
+      <div class="kpi health-metric"><p>Saúde da conta</p>${healthBadge(health)}</div>
+      ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, score.coverage != null && score.coverage < 70 ? 'Mínimo de 70% para gerar nota' : '')}
+      ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, '')}
       ${kpi('Risco de cancelamento', client.risk, `${client.alerts.length} alertas ativos na semana`, client.risk === 'Alto' ? 'risk' : '')}
     </div>
     <div class="detail-controls"><nav class="detail-tabs" aria-label="Áreas da oficina">
@@ -757,6 +760,7 @@ function openProfile(id, section) {
   if (currentView !== 'detail') priorView = currentView;
   if (!portfolio().some(client => client.id === id)) index = CS.latest;
   if (clientId !== id) campaignId = '';
+  scheduleSection = '';
   detailSection = Object.hasOwn(detailSections, section) ? section : priorView === 'alerts' ? 'prioridades' : 'nota';
   clientId = id;
   navigation('detail');
@@ -783,6 +787,11 @@ document.addEventListener('click', event => {
   if (action === 'task-edit') taskDialog(value, target);
   if (action === 'onboarding-edit') onboardingDialog(value, target);
   if (action === 'survey-edit') surveyDialog(value, target);
+  if (action === 'schedule-section' && Object.hasOwn(scheduleSections, value)) {
+    scheduleSection = value;
+    render();
+    workspace.querySelector(`[data-action="schedule-section"][data-value="${value}"]`)?.focus({ preventScroll: true });
+  }
   if (action === 'task-bucket' && Object.hasOwn(bucketLabels, value)) {
     taskBucket = value;
     if (currentView === 'tasks') {
@@ -794,8 +803,9 @@ document.addEventListener('click', event => {
     const completed = Schedule.closeOnboarding(scheduleRecords[value]);
     if (completed) {
       scheduleRecords[value] = completed;
+      scheduleSection = 'post';
       render();
-      workspace.querySelector('[data-action="goal-edit"]')?.focus({ preventScroll: true });
+      workspace.querySelector('[data-action="schedule-section"][data-value="post"]')?.focus({ preventScroll: true });
       save('Onboarding concluído. O cronograma das quatro semanas já está disponível.');
     }
   }

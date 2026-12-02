@@ -134,18 +134,6 @@ tbody tr:hover{background:#f8fbff}
 .detail-controls,.detail-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .detail-controls{justify-content:space-between;margin-bottom:17px}
 .priority-pair{align-items:start}
-.score-breakdown{display:grid;gap:10px}
-.score-insight{padding:13px 15px;border-left:3px solid var(--blue);background:var(--blue-lite);border-radius:6px}
-.score-insight p,.score-insight ul{margin:4px 0 0;color:var(--soft)}
-.score-insight ul{padding-inline-start:22px}
-.score-group{border:1px solid var(--edge);border-radius:8px}
-.score-group summary{cursor:pointer;min-height:44px;padding:11px 14px;line-height:1.5}
-.score-group summary>span{display:block;margin-left:17px;color:var(--blue-deep)}
-.score-group small{display:block;color:var(--soft);font-size:12px}
-.score-criterion{padding:12px 14px;border-top:1px solid var(--edge)}
-.score-criterion header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 18px}
-.score-criterion h3{font-size:15px;margin:0}
-.score-criterion p{margin:7px 0 0;color:var(--soft);font-size:13px;max-width:86ch}
 .edit-group{min-width:0;border:1px solid var(--edge);border-radius:8px;padding:8px 10px 10px}
 .edit-group legend{padding:0 5px;font-weight:700}
 .edit-group .edit-row{margin-bottom:8px}
@@ -234,11 +222,22 @@ button.cockpit-metric:hover{border-color:#98b6f0;background:#fbfdff}
 .rank-client small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .text-action{padding:0;border:0;background:transparent;text-align:left;min-height:25px;max-width:100%;color:var(--ink);font-weight:730;overflow-wrap:anywhere}
 .text-action:hover{text-decoration:underline;text-underline-offset:3px;color:var(--blue-deep)}
-.health-chip{display:grid;min-width:62px;justify-items:center;font-size:22px;line-height:1.06;font-weight:760;font-variant-numeric:tabular-nums;padding:6px 8px;border-radius:8px;background:#edf2f8;color:var(--soft)}
-.health-chip small{font-size:10px;margin-top:4px;font-weight:680}
-.health-chip.red,.bucket-button.overdue strong{background:var(--red-bg);color:var(--red)}
-.health-chip.amber{background:var(--amber-bg);color:var(--amber)}
-.health-chip.green{background:var(--green-bg);color:var(--green)}
+.health-chip{display:inline-flex;align-items:center;gap:7px;line-height:1.15;color:var(--soft);--ring-track:#e5ebf3}
+.health-chip.red{color:var(--red);--ring-track:#f2d7de}
+.health-chip.amber{color:var(--amber);--ring-track:#f3e1c0}
+.health-chip.green{color:var(--green);--ring-track:#d6ebde}
+.health-ring{width:var(--ring-size,44px);aspect-ratio:1;flex:none;display:grid;place-items:center;font-size:var(--ring-number,15px);font-weight:770;font-variant-numeric:tabular-nums}
+.health-ring svg,.health-ring>span{grid-area:1/1}
+.health-ring svg{width:100%;height:auto;fill:none;stroke-width:4}
+.ring-track{stroke:var(--ring-track)}
+.ring-value{stroke:currentColor;stroke-linecap:round}
+.health-label{font-size:11px;font-weight:690}
+.rank-list .health-chip{flex-direction:column;gap:2px;min-width:55px}
+.health-metric{--ring-size:54px;--ring-number:20px}
+.cockpit-metric.health-metric{padding-right:13px;gap:5px}
+.health-metric .tag,.health-metric .health-chip{justify-self:start}
+.kpi.health-metric .health-chip,.kpi.health-metric .tag{margin-top:8px}
+.bucket-button.overdue strong{background:var(--red-bg);color:var(--red)}
 .compact-list li{display:grid;grid-template-columns:33px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:57px}
 .compact-list time,.task-status time{font-size:12px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
 .compact-list .text-action{font-size:13px;line-height:1.2}
@@ -276,11 +275,14 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .task-status.green small{color:var(--green)}
 .task-copy small{line-height:1.42}
 .schedule-intro{display:flex;justify-content:space-between;align-items:start;gap:13px;margin-bottom:13px}
-.schedule-intro .mini-tags,.schedule-intro .help{margin-top:6px}
+.schedule-switch{display:flex;gap:5px;width:fit-content;max-width:100%;padding:3px;margin-bottom:12px;border:1px solid var(--edge);border-radius:9px;background:var(--white)}
+.schedule-switch button{min-height:40px;padding:7px 14px;border:0;border-radius:6px;background:transparent;color:var(--soft);font-size:13px;font-weight:690}
+.schedule-switch button[aria-pressed="true"]{background:var(--blue-lite);color:var(--blue-deep)}
+.schedule-switch button:hover{color:var(--blue-deep);background:var(--blue-lite)}
 .schedule-intro p,.schedule-summary p,.schedule-summary small{margin:3px 0;font-size:13px;color:var(--soft)}
 .schedule-summary small{display:block;font-size:11px}
 .schedule-summary .urgent-text{color:var(--red)}
-.schedule-summary .button{margin-top:8px}
+.schedule-intro .button{margin-top:8px}
 .schedule-groups{display:grid;gap:9px}
 .schedule-group summary{padding:11px 15px;cursor:pointer;min-height:44px}
 .schedule-group summary span{float:right;color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
@@ -290,10 +292,28 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .onboarding-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 .onboarding-fields dd{margin-top:3px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .filter-row .campaign-filter{width:min(320px,100%)}
-.health-calculation .inside{padding-bottom:14px}
-.health-formula{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
-.health-formula>strong{font-size:23px;font-variant-numeric:tabular-nums}
-.health-calculation .help{margin:4px 0 7px}
+.owner-pending-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.owner-pending{border:1px solid var(--edge);border-inline-start:3px solid #8195aa;border-radius:8px;padding:10px 13px;background:#f9fbfe}
+.owner-pending.engrena{border-inline-start-color:var(--blue)}
+.owner-pending.office{border-inline-start-color:#a06c20}
+.owner-pending h3{font-size:14px;margin:0;display:flex;gap:7px;align-items:center}
+.owner-pending h3 span{background:#e9eff8;border-radius:20px;font-size:11px;padding:2px 7px}
+.owner-pending ul,.health-actions{list-style:none;padding:0;margin:0}
+.owner-pending li{border-top:1px solid var(--edge);margin-top:7px;padding-top:5px}
+.owner-pending .text-action{text-align:left}
+.owner-pending small,.health-actions small{display:block;color:var(--soft);font-size:12px}
+.owner-pending small.urgent-text{color:var(--red)}
+.health-guidance{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,370px);align-items:start;gap:14px}
+.health-actions li{border-top:1px solid var(--edge);padding:10px 0}
+.health-actions h3{margin:0;font-size:14px}
+.health-actions p{margin:3px 0;color:var(--ink);font-size:13px}
+.more-health-actions summary{min-height:40px;cursor:pointer;padding:8px 0;color:var(--blue-deep);font-size:13px;font-weight:670}
+.chart-compact .chart{display:block;max-width:365px}
+.chart-compact .chart text{font-size:13px}
+.chart-compact .chart-short{display:block}
+.chart-compact .chart .chart-line{stroke-width:2.5}
+@media(max-width:930px){.health-guidance{grid-template-columns:1fr}.health-history{width:min(100%,395px)}}
+@media(max-width:480px){.health-metric{--ring-size:45px;--ring-number:17px}}
 .foot{min-height:54px}
 @media(max-width:1100px){.shell{grid-template-columns:190px minmax(0,1fr)}.mast-inner,.foot,#main{padding-inline:22px}.cockpit-metric{padding-right:45px}.metric-icon{right:9px;width:29px;height:29px}.metric-icon svg{width:16px;height:16px}}
 @media(max-width:930px){.cockpit-grid{grid-template-columns:1fr}.activity-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.pagehead{align-items:flex-start}}
@@ -939,7 +959,6 @@ const percentage = value => value == null ? 'n/d' : `${decimal(value)}%`;
 const adMoney = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const cost = cents => cents == null ? 'n/d' : adMoney.format(cents / 100);
 const figures = {
-  people: '<path d="M3 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M15 5a3 3 0 0 1 0 6m4 3a4 4 0 0 1 2 4v2"/><circle cx="10" cy="7" r="3"/>',
   pulse: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l2.7 1.7"/>',
@@ -955,8 +974,12 @@ function accountHealth(client) {
   const schedule = Schedule.summary(scheduleRecords[client.id]);
   const flags = flaggedTasks(schedule);
   const data = Schedule.impact(client.adoption.value, index === CS.latest ? flags : []);
-  const label = data.score == null ? client.adoption.label : data.score >= 85 ? 'Saudável' : data.score >= 60 ? 'Atenção' : 'Crítico';
+  const label = data.score == null ? client.adoption.label : healthLevel(data.score);
   return { ...data, label, schedule, flags };
+}
+
+function healthLevel(score) {
+  return score >= 85 ? 'Saudável' : score >= 60 ? 'Atenção' : 'Crítico';
 }
 
 function compareHealth(a, b) {
@@ -989,13 +1012,29 @@ function cockpitMetric(label, value, detail, icon, tone = 'blue', action = '', t
 
 function healthBadge(health) {
   const tone = moods[health.label] || 'neutral';
-  return `<span class="health-chip ${tone}">${health.score == null ? 'n/d' : n(health.score)}<small>${escapeHtml(health.label)}</small></span>`;
+  if (health.score == null) return tag(health.label);
+  return `<span class="health-chip ${tone}"><span class="health-ring" role="img" aria-label="${n(health.score)} de 100">
+    <svg viewBox="0 0 52 52" aria-hidden="true"><circle class="ring-track" cx="26" cy="26" r="22"/><circle class="ring-value" cx="26" cy="26" r="22" pathLength="100" stroke-dasharray="${health.score} 100" transform="rotate(-90 26 26)"/></svg>
+    <span aria-hidden="true">${n(health.score)}</span></span><span class="health-label">${escapeHtml(health.label)}</span></span>`;
 }
 
-function healthBreakdown(health) {
-  if (health.score == null) return '';
-  const source = health.penalty ? `<span class="mini-tag engrena">Engrena ${n(health.points.Engrena)} pts</span> <span class="mini-tag office">Oficina ${n(health.points.Oficina)} pts</span>` : '';
-  return `<span>Base operacional ${n(health.base)}/100</span>${source ? ` <span class="mini-tags">${source}</span>` : ''}`;
+function pendingByOwner(client, health) {
+  const pending = [...health.flags, ...Schedule.buckets(health.schedule.tasks).today.filter(task => task.status !== 'correction')];
+  const teams = [['Engrena', 'Engrena', 'engrena'], ['Oficina', 'Oficina', 'office'], ['Pendente', 'Responsável a confirmar', 'neutral']];
+  const groups = teams.flatMap(([owner, label, tone]) => {
+    const items = pending.filter(task => responsible(task) === owner);
+    if (!items.length) return [];
+    return [`<article class="owner-pending ${tone}"><h3>${label} <span>${items.length}</span></h3>
+      <ul>${items.map(task => {
+        const late = task.due < Schedule.today;
+        const status = task.status === 'correction' ? (late ? 'Vencida e em correção' : 'Em correção') : late ? 'Vencida' : 'Hoje';
+        return `<li>${button('task-edit', task.title, `${client.id}/${task.id}`, 'text-action')}
+          <small class="${late ? 'urgent-text' : ''}">${status} · <time datetime="${escapeHtml(task.due)}">${shortDate(task.due)}</time></small>
+          ${task.note ? `<small>${escapeHtml(task.note)}</small>` : ''}</li>`;
+      }).join('')}</ul></article>`];
+  });
+  return `<section class="panel">${panelHead('Pendências por responsável', '', profileButton(client, 'cronograma', 'Ver cronograma'))}
+    ${groups.length ? `<div class="inside owner-pending-grid">${groups.join('')}</div>` : '<p class="empty">Sem tarefas vencidas, em correção ou para hoje.</p>'}</section>`;
 }
 
 function compactTaskList(items) {
@@ -1037,6 +1076,8 @@ function cockpitOverview() {
   const work = dashboardTasks();
   const messages = whatsappItems();
   const byStatus = clients.map(accountHealth);
+  const ratings = byStatus.filter(health => health.score != null);
+  const average = ratings.length ? Math.round(ratings.reduce((sum, health) => sum + health.score, 0) / ratings.length) : null;
   const activeOnboarding = Object.values(catalog).filter(client => Schedule.summary(scheduleRecords[client.id]).phase === 'onboarding');
   const statuses = [
     { label: 'Crítico', tone: 'red' }, { label: 'Atenção', tone: 'amber' }, { label: 'Saudável', tone: 'green' },
@@ -1048,13 +1089,16 @@ function cockpitOverview() {
   const countAttention = statuses[0].value + statuses[1].value;
   return `${page('Visão geral', `Carteira de clientes · Agenda simulada de ${shortDate(Schedule.today)}`, `<div class="page-tools">${interval()}${button('new-client', 'Adicionar cliente', '', 'button')}</div>`)}
     <div class="cockpit-kpis">
-      ${cockpitMetric('Clientes na carteira', n(clients.length), `${activeOnboarding.length} em implantação`, 'people', 'blue', 'view', 'clients')}
+      <button type="button" class="cockpit-metric health-metric" data-action="view" data-value="clients">
+        <span class="metric-label">Saúde geral dos clientes</span>${healthBadge({ score: average, label: average == null ? 'Sem base' : healthLevel(average) })}
+        <small>${ratings.length} de ${clients.length} clientes com nota</small>
+      </button>
       ${cockpitMetric('Saúde em atenção', n(countAttention), `${statuses[0].value} em estado crítico`, 'pulse', 'red', 'view', 'clients')}
       ${cockpitMetric('Tarefas para hoje', n(work.today.length), `${work.overdue.length} vencidas na carteira`, 'calendar', 'blue', 'task-bucket', 'today')}
       ${cockpitMetric('WhatsApp sem resposta', n(new Set(messages.map(item => item.clientId)).size), `${messages.length} retornos pendentes`, 'chat', 'green', 'view', 'whatsapp')}
     </div>
     <div class="cockpit-grid">
-      <section class="panel rank-panel">${panelHead('Clientes que precisam de atenção', 'Da menor saúde da conta para a maior.', button('view', 'Ver carteira', 'clients', 'quiet'))}${rankList(ranked.filter(client => accountHealth(client).score != null).slice(0, 4))}${ranked.some(client => accountHealth(client).score == null) ? `<div class="list-note">${ranked.filter(client => accountHealth(client).score == null).length} oficinas ainda sem nota ou fora do escopo da nota</div>` : ''}</section>
+      <section class="panel rank-panel">${panelHead('Clientes que precisam de atenção', '', button('view', 'Ver carteira', 'clients', 'quiet'))}${rankList(ranked.filter(client => accountHealth(client).score != null).slice(0, 4))}${ratings.length < clients.length ? `<div class="list-note">${clients.length - ratings.length} oficinas sem nota</div>` : ''}</section>
       <section class="panel">${panelHead('Tarefas de hoje', `${work.today.length} tarefas com prazo em ${shortDate(Schedule.today)}`, button('task-bucket', 'Ver tarefas', 'today', 'quiet'))}${compactTaskList(work.today.slice(0, 5))}${work.overdue.length ? `<div class="list-note urgent-text">${button('task-bucket', `${work.overdue.length} tarefas vencidas`, 'overdue', 'text-action')}</div>` : ''}</section>
     </div>
     <div class="cockpit-grid lower-grid">
@@ -1123,29 +1167,42 @@ function taskRow(task, client, inProfile = false) {
     ${button('task-edit', 'Abrir tarefa', `${client.id}/${task.id}`)}</li>`;
 }
 
+const scheduleSections = { onboarding: 'Onboarding', post: 'Rotina mensal' };
+
 function scheduleView(client) {
   const record = scheduleRecords[client.id];
   const plan = Schedule.summary(record);
-  const all = Schedule.tasks(record);
+  const phase = scheduleSection || plan.phase;
+  const tabs = `<nav class="schedule-switch" aria-label="Fases do cronograma">${Object.entries(scheduleSections).map(([key, label]) =>
+    `<button type="button" data-action="schedule-section" data-value="${key}" aria-pressed="${phase === key}">${label}</button>`).join('')}</nav>`;
+  if (phase === 'post' && !record.completedAt) {
+    return `${tabs}<section class="panel panel-pad"><h2>Rotina pós-onboarding</h2><p>As tarefas mensais ficam disponíveis após concluir o onboarding.</p></section>`;
+  }
   const groups = new Map();
-  for (const task of all) {
+  for (const task of Schedule.tasks(record).filter(task => task.phase === phase)) {
     if (!groups.has(task.group)) groups.set(task.group, []);
     groups.get(task.group).push(task);
   }
-  const phaseTitle = plan.phase === 'onboarding' ? 'Ficha de onboarding' : 'Rotina pós-onboarding';
-  const finished = all.filter(task => task.phase === 'onboarding').every(task => task.doneAt || task.notApplicable);
-  const newCycle = plan.phase === 'post' && plan.done === plan.total;
-  return `<div class="schedule-intro panel panel-pad"><div><h2>${phaseTitle}</h2>
-    <p>${escapeHtml(plan.stage)} · ${plan.done} de ${plan.total} tarefas</p>${delayBadges(flaggedTasks(plan))}</div>
-    <div class="schedule-summary">${plan.next ? `<p><strong>Próxima</strong> ${escapeHtml(plan.next.title)} · ${shortDate(plan.next.due)}</p>` : ''}
-    ${plan.overdue[0] ? `<p class="urgent-text"><strong>Vencida</strong> ${escapeHtml(plan.overdue[0].title)} · ${escapeHtml(responsible(plan.overdue[0]))}</p>` : ''}${plan.corrections.length ? `<p class="urgent-text">${plan.corrections.length} em correção</p>` : ''}
-    ${plan.phase === 'onboarding' ? `<button class="button" type="button" data-action="onboarding-close" data-value="${escapeHtml(client.id)}"${finished ? '' : ' disabled'}>Concluir onboarding</button>${finished ? '' : '<small>Finalize as tarefas aplicáveis para concluir.</small>'}` : `<small>Implantação concluída em ${date(record.completedAt)} · Ciclo de ${shortDate(record.cycleStart)}</small>${newCycle ? button('cycle-start', 'Iniciar próximo ciclo', client.id, 'button') : ''}`}</div></div>
-    ${onboardingInfo(client, record)}
+  const archived = phase === 'onboarding' && Boolean(record.completedAt);
+  const phaseTitle = phase === 'onboarding' ? 'Ficha de onboarding' : 'Rotina pós-onboarding';
+  const finished = plan.done === plan.total;
+  const overdue = plan.overdue[0];
+  const controls = phase === 'onboarding'
+    ? `<button class="button" type="button" data-action="onboarding-close" data-value="${escapeHtml(client.id)}"${finished ? '' : ' disabled'}>Concluir onboarding</button>`
+    : finished ? button('cycle-start', 'Iniciar próximo ciclo', client.id, 'button') : '';
+  return `${tabs}<div class="schedule-intro panel panel-pad"><div><h2>${phaseTitle}</h2>
+    ${archived ? `<p>Concluído em ${date(record.completedAt)}</p>` : `<p>${escapeHtml(plan.stage)} · ${plan.done} de ${plan.total} tarefas</p>
+    ${phase === 'post' ? `<p>Ciclo de ${shortDate(record.cycleStart)}</p>` : ''}${controls}`}</div>
+    ${archived ? '' : `<div class="schedule-summary">${plan.next ? `<p><strong>Próxima</strong> ${escapeHtml(plan.next.title)} · ${shortDate(plan.next.due)}</p>` : ''}
+    ${overdue ? `<p class="urgent-text"><strong>Vencida</strong> ${escapeHtml(overdue.title)} · ${escapeHtml(responsible(overdue) === 'Pendente' ? 'A verificar' : responsible(overdue))}</p>` : ''}
+    ${plan.corrections.length ? `<p class="urgent-text">${plan.corrections.length} em correção</p>` : ''}</div>`}</div>
+    ${phase === 'onboarding' ? onboardingInfo(client, record) : ''}
     <div class="schedule-groups">${[...groups].map(([group, items]) => {
       const total = items.filter(item => item.doneAt || item.notApplicable).length;
-      const opened = group === plan.stage || items.some(item => item.id === plan.next?.id || item.id === plan.overdue[0]?.id);
+      const opened = !archived && (group === plan.stage || items.some(item => item.id === plan.next?.id || item.id === overdue?.id));
       return `<details class="panel schedule-group"${opened ? ' open' : ''}><summary><strong>${escapeHtml(group)}</strong><span>${total} de ${items.length}</span></summary><ul class="work-list">${items.map(task => taskRow(task, client, true)).join('')}</ul></details>`;
-    }).join('')}</div>${record.pastCycles?.length ? `<details class="panel section-gap schedule-group"><summary><strong>Ciclos anteriores</strong></summary><div class="inside">${record.pastCycles.map(cycle => `<p>Ciclo de ${date(cycle.start)} · ${cycle.tasks.length} tarefas tratadas</p>`).join('')}</div></details>` : ''}${plan.phase === 'post' ? surveyPanel(client, record.survey) + goalsPanel(client) : ''}`;
+    }).join('')}</div>${phase === 'post' && record.pastCycles?.length ? `<details class="panel section-gap schedule-group"><summary><strong>Ciclos anteriores</strong></summary><div class="inside">${record.pastCycles.map(cycle => `<p>Ciclo de ${date(cycle.start)} · ${cycle.tasks.length} tarefas tratadas</p>`).join('')}</div></details>` : ''}
+    ${phase === 'post' ? goalsPanel(client) : archived ? surveyPanel(client, record.survey) : ''}`;
 }
 
 const onboardingFields = { contact: 'Responsável da oficina', scope: 'Serviços e canais combinados', objective: 'Meta de implantação', notes: 'Pendências e observações' };
@@ -1239,6 +1296,7 @@ let index = CS.latest;
 let currentView = 'overview';
 let clientId = '';
 let detailSection = 'nota';
+let scheduleSection = '';
 const detailSections = { nota: 'Nota de saúde', cronograma: 'Cronograma', conversas: 'Conversas', ads: 'Anúncios', prioridades: 'Prioridades', patio: 'Agenda e pátio', resultados: 'Resultados', kanban: 'Kanban' };
 let priorView = 'clients';
 let noticeTimer;
@@ -1310,11 +1368,14 @@ function kpi(label, value, detail, kind = '') {
 }
 
 function chart(id, values, kind = 'portfolio') {
-  const width = 674;
-  const left = 42;
-  const right = 610;
-  const top = 19;
-  const bottom = 149;
+  const compact = kind === 'client';
+  const width = compact ? 365 : 674;
+  const height = compact ? 124 : 181;
+  const left = compact ? 36 : 42;
+  const right = compact ? 339 : 610;
+  const top = compact ? 14 : 19;
+  const bottom = compact ? 94 : 149;
+  const dateY = height - 7;
   const x = i => left + (right - left) * i / (CS.weeks.length - 1);
   const y = value => bottom - value / 100 * (bottom - top);
   const format = kind === 'client' ? n : decimal;
@@ -1325,7 +1386,7 @@ function chart(id, values, kind = 'portfolio') {
     d += `${i > 0 && points[i - 1].i === point.i - 1 ? 'L' : 'M'} ${point.x} ${point.y} `;
   });
   const selected = points.find(point => point.i === index);
-  const grid = [100, 75, 50, 25, 0].map(value => `<line class="grid" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 10}" y="${y(value) + 4}" text-anchor="end">${value.toLocaleString('pt-BR')}</text>`).join('');
+  const grid = (compact ? [100, 50, 0] : [100, 75, 50, 25, 0]).map(value => `<line class="grid" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">${value.toLocaleString('pt-BR')}</text>`).join('');
   const controls = points.map(point => {
     const active = point.i === index;
     return `<g class="chart-trigger ${active ? 'current' : ''}" role="button" tabindex="0" aria-pressed="${active}" aria-label="Semana ${CS.weeks[point.i][2]}, nota ${format(point.value)}" data-action="week" data-value="${point.i}">
@@ -1335,8 +1396,8 @@ function chart(id, values, kind = 'portfolio') {
       <circle class="point" cx="${point.x}" cy="${point.y}" r="5.5"/>
     </g>`;
   }).join('');
-  return `<div class="chart-wrap">
-    ${points.length ? `<svg viewBox="0 0 ${width} 181" class="chart" role="group" aria-labelledby="${id}">
+  return `<div class="chart-wrap${compact ? ' chart-compact' : ''}">
+    ${points.length ? `<svg viewBox="0 0 ${width} ${height}" class="chart" role="group" aria-labelledby="${id}">
       <title id="${id}">Histórico ${kind === 'portfolio' ? 'da média da carteira' : 'da nota da oficina'} por semana</title>
       <g aria-hidden="true">${grid}
       ${contiguous ? `<path class="chart-area" d="${d}L ${points.at(-1).x} ${bottom} L ${points[0].x} ${bottom} Z"/>` : ''}
@@ -1346,11 +1407,12 @@ function chart(id, values, kind = 'portfolio') {
         const short = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
           .format(new Date(`${w[0]}T12:00:00Z`)).replace(' de ', ' ').replace('.', '');
         const selectedClass = i === index ? ' selected-label' : '';
-        return `<text x="${x(i)}" y="174" text-anchor="middle" class="chart-long${selectedClass}">${w[2]}</text>
-          <text x="${x(i)}" y="174" text-anchor="middle" class="chart-short${selectedClass}">${short}</text>`;
+        return `${compact ? '' : `<text x="${x(i)}" y="${dateY}" text-anchor="middle" class="chart-long${selectedClass}">${w[2]}</text>`}
+          <text x="${x(i)}" y="${dateY}" text-anchor="middle" class="chart-short${selectedClass}">${short}</text>`;
       }).join('')}</g>
       ${controls}</svg>` : '<p class="empty">A série ainda não tem notas calculáveis.</p>'}
-    <div class="chart-foot"><span>${weekLabel(index)}</span><strong>${values[index] === null ? 'Sem base na semana' : `Nota ${format(values[index])} de 100`}</strong></div>
+    ${compact ? '' : `<div class="chart-foot"><span>${weekLabel(index)}</span>
+      ${values[index] === null ? tag('Sem base') : healthBadge({ score: Math.round(values[index]), label: healthLevel(Math.round(values[index])) })}</div>`}
   </div>`;
 }
 
@@ -1389,7 +1451,7 @@ function clientTable() {
         const health = accountHealth(client);
         const schedule = health.schedule;
         return `<tr><td>${button('client', client.name, client.id, 'client-link')}<small>${escapeHtml(client.plan)} · ${escapeHtml(client.owner)}</small></td>
-         <td>${health.score != null ? `<strong>${n(health.score)}/100</strong> ` : ''}${tag(health.label)}${health.penalty ? `<small>${n(health.penalty)} pts por pendências</small>` : ''}</td>
+         <td>${healthBadge(health)}</td>
          <td><strong>${escapeHtml(schedule.stage)}</strong><small>${schedule.done} de ${schedule.total} tarefas</small></td>
          <td>${delayBadges(health.flags)}</td><td>${tag(client.risk)}</td><td>${schedule.next ? `<strong>${escapeHtml(schedule.next.title)}</strong><small>${date(schedule.next.due)}</small>` : '<span class="help">Sem tarefa programada</span>'}</td></tr>`;
       }).join('')}</tbody></table></div><div class="table-result" role="status">${list.length} oficinas com os filtros atuais</div>` :
@@ -1462,21 +1524,19 @@ function interventionCard(item) {
 }
 
 function scoreBreakdown(score) {
-  if (!score.groups.length) return '<p class="empty">A saúde operacional é calculada para oficinas com ChatEngrena e base disponível.</p>';
-  const top = score.gaps[0];
-  const explanation = score.blockers.length ? `<div class="score-insight"><strong>O que falta para calcular</strong><ul>${score.blockers.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ul></div>` :
-    top ? `<div class="score-insight"><strong>Onde começar · ${escapeHtml(top.name)}</strong><p>Este critério tirou ${decimal(top.loss)} pontos da nota. ${escapeHtml(top.action)}</p></div>` :
-      '<div class="score-insight"><strong>Metas atingidas nos critérios calculados</strong></div>';
-  return `<div class="inside score-breakdown">${explanation}${score.groups.map((group, i) => `<details class="score-group"${(top ? group.criteria.includes(top) : i === 0) ? ' open' : ''}>
-    <summary><strong>${escapeHtml(group.name)}</strong><span>${group.earned == null ? 'Sem contribuição calculada' : `${decimal(group.earned)} de ${decimal(group.maximum)} pontos na nota`}<small>${group.valid} de ${group.applicable} pontos de peso aplicável têm base · Peso original ${group.weight}</small></span></summary>
-    <div class="score-criteria">${group.criteria.map(item => {
-      const status = item.state === 'missing' ? 'Fonte indisponível' : item.total === 0 ? 'Sem casos elegíveis' :
-        `${n(item.done)} de ${n(item.total)} · ${decimal(item.rate)}%${item.valid ? '' : ' · Amostra pequena'}`;
-      return `<article class="score-criterion"><header><div><h3>${escapeHtml(item.name)}</h3><small>${status} · Meta ${item.goal}% · Peso ${item.weight}</small></div>
-        <div>${item.loss === null ? 'Sem efeito direto calculado' : item.loss < 0.05 ? 'Sem perda de pontos' : `${decimal(item.loss)} pontos perdidos`}<small>${item.valid ? `${n(item.total - item.done)} casos fora do critério` : 'Base mínima de 5 casos'}</small></div></header>
-        <p><strong>Entra na base</strong> ${escapeHtml(item.cases)} <strong>Conta como feito</strong> ${escapeHtml(item.success)}</p>
-        ${item.rate != null && item.rate < item.goal ? `<p><strong>Como revisar</strong> ${escapeHtml(item.action)}</p>` : ''}</article>`;
-    }).join('')}</div></details>`).join('')}</div>`;
+  if (score.label === 'Não se aplica') return '<p class="empty">A nota operacional se aplica às oficinas que usam o ChatEngrena.</p>';
+  if (score.value == null) {
+    const areas = score.groups.filter(group => group.valid < group.applicable).map(group => group.name);
+    return `<p class="empty">Confira se há dados suficientes para calcular a nota${areas.length ? ` em ${escapeHtml(areas.join(', '))}` : ' no ChatEngrena'}.</p>`;
+  }
+  if (!score.gaps.length) return '<p class="empty">Os indicadores com dados suficientes atingiram as metas.</p>';
+  const actions = items => `<ul class="health-actions">${items.map(item => `<li>
+    <h3>${escapeHtml(item.name)}</h3>
+    <p>${escapeHtml(item.action)}</p>
+    <small>${n(item.done)} de ${n(item.total)} casos no prazo · Meta ${item.goal}%</small>
+  </li>`).join('')}</ul>`;
+  return `<div class="inside">${actions(score.gaps.slice(0, 3))}
+    ${score.gaps.length > 3 ? `<details class="more-health-actions"><summary>Ver outras verificações (${score.gaps.length - 3})</summary>${actions(score.gaps.slice(3))}</details>` : ''}</div>`;
 }
 
 function statList(rows) {
@@ -1519,11 +1579,11 @@ function detailView() {
   const available = row && client.plan !== 'Assessoria';
   const noOperation = '<p>Dados operacionais indisponíveis nesta semana.</p>';
   const sections = {
-    nota: () => `<section class="panel health-calculation">${panelHead('Pendências e saúde da conta', 'Desconto por tarefas vencidas ou em correção.', profileButton(client, 'cronograma', 'Ver cronograma'))}
-      <div class="inside"><div class="health-formula">${healthBreakdown(health) || '<span>Nota operacional indisponível</span>'}${health.score == null ? '' : ` <strong>${n(health.score)}/100</strong>`}</div>
-      <p class="help">${index === CS.latest ? 'Pendências na agenda da data simulada.' : 'No histórico, a saúde mostra a base operacional da semana.'}</p>${delayBadges(health.flags)}</div></section>
-      <section class="panel section-gap">${panelHead('Composição da nota operacional', 'Abra cada bloco para conferir os casos, o prazo e os pontos perdidos.')}${scoreBreakdown(score)}</section>
-      <section class="panel section-gap">${panelHead('Histórico da nota operacional')}${chart('detail-chart', history, 'client')}</section>`,
+    nota: () => `${pendingByOwner(client, health)}
+      <div class="health-guidance section-gap">
+        <section class="panel">${panelHead('O que revisar na operação')}${scoreBreakdown(score)}</section>
+        <section class="panel health-history">${panelHead('Histórico operacional')}${chart('detail-chart', history, 'client')}</section>
+      </div>`,
     cronograma: () => scheduleView(client),
     ads: () => clientAdsView(client),
     conversas: () => `<section class="panel panel-pad"><h2>Demanda e atendimento</h2><p>Contatos por origem identificada. Ligações têm contagem própria.</p>${conversationStats.length ? statList(conversationStats) : noOperation}</section>`,
@@ -1558,9 +1618,9 @@ function detailView() {
       <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p></div></div>${interval()}
     </div>
     <div class="kpis">
-      ${kpi('Saúde da conta', health.score == null ? health.label : `${n(health.score)} de 100`, health.score == null ? 'Base operacional indisponível' : health.label)}
-      ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, 'Peso dos indicadores válidos')}
-      ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, 'Avaliação da oficina')}
+      <div class="kpi health-metric"><p>Saúde da conta</p>${healthBadge(health)}</div>
+      ${kpi('Cobertura da base', score.coverage == null ? 'n/d' : `${Math.round(score.coverage)}%`, score.coverage != null && score.coverage < 70 ? 'Mínimo de 70% para gerar nota' : '')}
+      ${kpi('Satisfação', row?.scoreFeedback == null ? 'n/d' : `${row.scoreFeedback} de 5`, '')}
       ${kpi('Risco de cancelamento', client.risk, `${client.alerts.length} alertas ativos na semana`, client.risk === 'Alto' ? 'risk' : '')}
     </div>
     <div class="detail-controls"><nav class="detail-tabs" aria-label="Áreas da oficina">
@@ -1965,6 +2025,7 @@ function openProfile(id, section) {
   if (currentView !== 'detail') priorView = currentView;
   if (!portfolio().some(client => client.id === id)) index = CS.latest;
   if (clientId !== id) campaignId = '';
+  scheduleSection = '';
   detailSection = Object.hasOwn(detailSections, section) ? section : priorView === 'alerts' ? 'prioridades' : 'nota';
   clientId = id;
   navigation('detail');
@@ -1991,6 +2052,11 @@ document.addEventListener('click', event => {
   if (action === 'task-edit') taskDialog(value, target);
   if (action === 'onboarding-edit') onboardingDialog(value, target);
   if (action === 'survey-edit') surveyDialog(value, target);
+  if (action === 'schedule-section' && Object.hasOwn(scheduleSections, value)) {
+    scheduleSection = value;
+    render();
+    workspace.querySelector(`[data-action="schedule-section"][data-value="${value}"]`)?.focus({ preventScroll: true });
+  }
   if (action === 'task-bucket' && Object.hasOwn(bucketLabels, value)) {
     taskBucket = value;
     if (currentView === 'tasks') {
@@ -2002,8 +2068,9 @@ document.addEventListener('click', event => {
     const completed = Schedule.closeOnboarding(scheduleRecords[value]);
     if (completed) {
       scheduleRecords[value] = completed;
+      scheduleSection = 'post';
       render();
-      workspace.querySelector('[data-action="goal-edit"]')?.focus({ preventScroll: true });
+      workspace.querySelector('[data-action="schedule-section"][data-value="post"]')?.focus({ preventScroll: true });
       save('Onboarding concluído. O cronograma das quatro semanas já está disponível.');
     }
   }

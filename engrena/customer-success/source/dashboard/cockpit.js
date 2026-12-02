@@ -4,7 +4,6 @@ const percentage = value => value == null ? 'n/d' : `${decimal(value)}%`;
 const adMoney = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const cost = cents => cents == null ? 'n/d' : adMoney.format(cents / 100);
 const figures = {
-  people: '<path d="M3 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M15 5a3 3 0 0 1 0 6m4 3a4 4 0 0 1 2 4v2"/><circle cx="10" cy="7" r="3"/>',
   pulse: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l2.7 1.7"/>',
@@ -20,8 +19,12 @@ function accountHealth(client) {
   const schedule = Schedule.summary(scheduleRecords[client.id]);
   const flags = flaggedTasks(schedule);
   const data = Schedule.impact(client.adoption.value, index === CS.latest ? flags : []);
-  const label = data.score == null ? client.adoption.label : data.score >= 85 ? 'Saudável' : data.score >= 60 ? 'Atenção' : 'Crítico';
+  const label = data.score == null ? client.adoption.label : healthLevel(data.score);
   return { ...data, label, schedule, flags };
+}
+
+function healthLevel(score) {
+  return score >= 85 ? 'Saudável' : score >= 60 ? 'Atenção' : 'Crítico';
 }
 
 function compareHealth(a, b) {
@@ -54,13 +57,29 @@ function cockpitMetric(label, value, detail, icon, tone = 'blue', action = '', t
 
 function healthBadge(health) {
   const tone = moods[health.label] || 'neutral';
-  return `<span class="health-chip ${tone}">${health.score == null ? 'n/d' : n(health.score)}<small>${escapeHtml(health.label)}</small></span>`;
+  if (health.score == null) return tag(health.label);
+  return `<span class="health-chip ${tone}"><span class="health-ring" role="img" aria-label="${n(health.score)} de 100">
+    <svg viewBox="0 0 52 52" aria-hidden="true"><circle class="ring-track" cx="26" cy="26" r="22"/><circle class="ring-value" cx="26" cy="26" r="22" pathLength="100" stroke-dasharray="${health.score} 100" transform="rotate(-90 26 26)"/></svg>
+    <span aria-hidden="true">${n(health.score)}</span></span><span class="health-label">${escapeHtml(health.label)}</span></span>`;
 }
 
-function healthBreakdown(health) {
-  if (health.score == null) return '';
-  const source = health.penalty ? `<span class="mini-tag engrena">Engrena ${n(health.points.Engrena)} pts</span> <span class="mini-tag office">Oficina ${n(health.points.Oficina)} pts</span>` : '';
-  return `<span>Base operacional ${n(health.base)}/100</span>${source ? ` <span class="mini-tags">${source}</span>` : ''}`;
+function pendingByOwner(client, health) {
+  const pending = [...health.flags, ...Schedule.buckets(health.schedule.tasks).today.filter(task => task.status !== 'correction')];
+  const teams = [['Engrena', 'Engrena', 'engrena'], ['Oficina', 'Oficina', 'office'], ['Pendente', 'Responsável a confirmar', 'neutral']];
+  const groups = teams.flatMap(([owner, label, tone]) => {
+    const items = pending.filter(task => responsible(task) === owner);
+    if (!items.length) return [];
+    return [`<article class="owner-pending ${tone}"><h3>${label} <span>${items.length}</span></h3>
+      <ul>${items.map(task => {
+        const late = task.due < Schedule.today;
+        const status = task.status === 'correction' ? (late ? 'Vencida e em correção' : 'Em correção') : late ? 'Vencida' : 'Hoje';
+        return `<li>${button('task-edit', task.title, `${client.id}/${task.id}`, 'text-action')}
+          <small class="${late ? 'urgent-text' : ''}">${status} · <time datetime="${escapeHtml(task.due)}">${shortDate(task.due)}</time></small>
+          ${task.note ? `<small>${escapeHtml(task.note)}</small>` : ''}</li>`;
+      }).join('')}</ul></article>`];
+  });
+  return `<section class="panel">${panelHead('Pendências por responsável', '', profileButton(client, 'cronograma', 'Ver cronograma'))}
+    ${groups.length ? `<div class="inside owner-pending-grid">${groups.join('')}</div>` : '<p class="empty">Sem tarefas vencidas, em correção ou para hoje.</p>'}</section>`;
 }
 
 function compactTaskList(items) {
@@ -102,6 +121,8 @@ function cockpitOverview() {
   const work = dashboardTasks();
   const messages = whatsappItems();
   const byStatus = clients.map(accountHealth);
+  const ratings = byStatus.filter(health => health.score != null);
+  const average = ratings.length ? Math.round(ratings.reduce((sum, health) => sum + health.score, 0) / ratings.length) : null;
   const activeOnboarding = Object.values(catalog).filter(client => Schedule.summary(scheduleRecords[client.id]).phase === 'onboarding');
   const statuses = [
     { label: 'Crítico', tone: 'red' }, { label: 'Atenção', tone: 'amber' }, { label: 'Saudável', tone: 'green' },
@@ -113,13 +134,16 @@ function cockpitOverview() {
   const countAttention = statuses[0].value + statuses[1].value;
   return `${page('Visão geral', `Carteira de clientes · Agenda simulada de ${shortDate(Schedule.today)}`, `<div class="page-tools">${interval()}${button('new-client', 'Adicionar cliente', '', 'button')}</div>`)}
     <div class="cockpit-kpis">
-      ${cockpitMetric('Clientes na carteira', n(clients.length), `${activeOnboarding.length} em implantação`, 'people', 'blue', 'view', 'clients')}
+      <button type="button" class="cockpit-metric health-metric" data-action="view" data-value="clients">
+        <span class="metric-label">Saúde geral dos clientes</span>${healthBadge({ score: average, label: average == null ? 'Sem base' : healthLevel(average) })}
+        <small>${ratings.length} de ${clients.length} clientes com nota</small>
+      </button>
       ${cockpitMetric('Saúde em atenção', n(countAttention), `${statuses[0].value} em estado crítico`, 'pulse', 'red', 'view', 'clients')}
       ${cockpitMetric('Tarefas para hoje', n(work.today.length), `${work.overdue.length} vencidas na carteira`, 'calendar', 'blue', 'task-bucket', 'today')}
       ${cockpitMetric('WhatsApp sem resposta', n(new Set(messages.map(item => item.clientId)).size), `${messages.length} retornos pendentes`, 'chat', 'green', 'view', 'whatsapp')}
     </div>
     <div class="cockpit-grid">
-      <section class="panel rank-panel">${panelHead('Clientes que precisam de atenção', 'Da menor saúde da conta para a maior.', button('view', 'Ver carteira', 'clients', 'quiet'))}${rankList(ranked.filter(client => accountHealth(client).score != null).slice(0, 4))}${ranked.some(client => accountHealth(client).score == null) ? `<div class="list-note">${ranked.filter(client => accountHealth(client).score == null).length} oficinas ainda sem nota ou fora do escopo da nota</div>` : ''}</section>
+      <section class="panel rank-panel">${panelHead('Clientes que precisam de atenção', '', button('view', 'Ver carteira', 'clients', 'quiet'))}${rankList(ranked.filter(client => accountHealth(client).score != null).slice(0, 4))}${ratings.length < clients.length ? `<div class="list-note">${clients.length - ratings.length} oficinas sem nota</div>` : ''}</section>
       <section class="panel">${panelHead('Tarefas de hoje', `${work.today.length} tarefas com prazo em ${shortDate(Schedule.today)}`, button('task-bucket', 'Ver tarefas', 'today', 'quiet'))}${compactTaskList(work.today.slice(0, 5))}${work.overdue.length ? `<div class="list-note urgent-text">${button('task-bucket', `${work.overdue.length} tarefas vencidas`, 'overdue', 'text-action')}</div>` : ''}</section>
     </div>
     <div class="cockpit-grid lower-grid">
@@ -188,29 +212,42 @@ function taskRow(task, client, inProfile = false) {
     ${button('task-edit', 'Abrir tarefa', `${client.id}/${task.id}`)}</li>`;
 }
 
+const scheduleSections = { onboarding: 'Onboarding', post: 'Rotina mensal' };
+
 function scheduleView(client) {
   const record = scheduleRecords[client.id];
   const plan = Schedule.summary(record);
-  const all = Schedule.tasks(record);
+  const phase = scheduleSection || plan.phase;
+  const tabs = `<nav class="schedule-switch" aria-label="Fases do cronograma">${Object.entries(scheduleSections).map(([key, label]) =>
+    `<button type="button" data-action="schedule-section" data-value="${key}" aria-pressed="${phase === key}">${label}</button>`).join('')}</nav>`;
+  if (phase === 'post' && !record.completedAt) {
+    return `${tabs}<section class="panel panel-pad"><h2>Rotina pós-onboarding</h2><p>As tarefas mensais ficam disponíveis após concluir o onboarding.</p></section>`;
+  }
   const groups = new Map();
-  for (const task of all) {
+  for (const task of Schedule.tasks(record).filter(task => task.phase === phase)) {
     if (!groups.has(task.group)) groups.set(task.group, []);
     groups.get(task.group).push(task);
   }
-  const phaseTitle = plan.phase === 'onboarding' ? 'Ficha de onboarding' : 'Rotina pós-onboarding';
-  const finished = all.filter(task => task.phase === 'onboarding').every(task => task.doneAt || task.notApplicable);
-  const newCycle = plan.phase === 'post' && plan.done === plan.total;
-  return `<div class="schedule-intro panel panel-pad"><div><h2>${phaseTitle}</h2>
-    <p>${escapeHtml(plan.stage)} · ${plan.done} de ${plan.total} tarefas</p>${delayBadges(flaggedTasks(plan))}</div>
-    <div class="schedule-summary">${plan.next ? `<p><strong>Próxima</strong> ${escapeHtml(plan.next.title)} · ${shortDate(plan.next.due)}</p>` : ''}
-    ${plan.overdue[0] ? `<p class="urgent-text"><strong>Vencida</strong> ${escapeHtml(plan.overdue[0].title)} · ${escapeHtml(responsible(plan.overdue[0]))}</p>` : ''}${plan.corrections.length ? `<p class="urgent-text">${plan.corrections.length} em correção</p>` : ''}
-    ${plan.phase === 'onboarding' ? `<button class="button" type="button" data-action="onboarding-close" data-value="${escapeHtml(client.id)}"${finished ? '' : ' disabled'}>Concluir onboarding</button>${finished ? '' : '<small>Finalize as tarefas aplicáveis para concluir.</small>'}` : `<small>Implantação concluída em ${date(record.completedAt)} · Ciclo de ${shortDate(record.cycleStart)}</small>${newCycle ? button('cycle-start', 'Iniciar próximo ciclo', client.id, 'button') : ''}`}</div></div>
-    ${onboardingInfo(client, record)}
+  const archived = phase === 'onboarding' && Boolean(record.completedAt);
+  const phaseTitle = phase === 'onboarding' ? 'Ficha de onboarding' : 'Rotina pós-onboarding';
+  const finished = plan.done === plan.total;
+  const overdue = plan.overdue[0];
+  const controls = phase === 'onboarding'
+    ? `<button class="button" type="button" data-action="onboarding-close" data-value="${escapeHtml(client.id)}"${finished ? '' : ' disabled'}>Concluir onboarding</button>`
+    : finished ? button('cycle-start', 'Iniciar próximo ciclo', client.id, 'button') : '';
+  return `${tabs}<div class="schedule-intro panel panel-pad"><div><h2>${phaseTitle}</h2>
+    ${archived ? `<p>Concluído em ${date(record.completedAt)}</p>` : `<p>${escapeHtml(plan.stage)} · ${plan.done} de ${plan.total} tarefas</p>
+    ${phase === 'post' ? `<p>Ciclo de ${shortDate(record.cycleStart)}</p>` : ''}${controls}`}</div>
+    ${archived ? '' : `<div class="schedule-summary">${plan.next ? `<p><strong>Próxima</strong> ${escapeHtml(plan.next.title)} · ${shortDate(plan.next.due)}</p>` : ''}
+    ${overdue ? `<p class="urgent-text"><strong>Vencida</strong> ${escapeHtml(overdue.title)} · ${escapeHtml(responsible(overdue) === 'Pendente' ? 'A verificar' : responsible(overdue))}</p>` : ''}
+    ${plan.corrections.length ? `<p class="urgent-text">${plan.corrections.length} em correção</p>` : ''}</div>`}</div>
+    ${phase === 'onboarding' ? onboardingInfo(client, record) : ''}
     <div class="schedule-groups">${[...groups].map(([group, items]) => {
       const total = items.filter(item => item.doneAt || item.notApplicable).length;
-      const opened = group === plan.stage || items.some(item => item.id === plan.next?.id || item.id === plan.overdue[0]?.id);
+      const opened = !archived && (group === plan.stage || items.some(item => item.id === plan.next?.id || item.id === overdue?.id));
       return `<details class="panel schedule-group"${opened ? ' open' : ''}><summary><strong>${escapeHtml(group)}</strong><span>${total} de ${items.length}</span></summary><ul class="work-list">${items.map(task => taskRow(task, client, true)).join('')}</ul></details>`;
-    }).join('')}</div>${record.pastCycles?.length ? `<details class="panel section-gap schedule-group"><summary><strong>Ciclos anteriores</strong></summary><div class="inside">${record.pastCycles.map(cycle => `<p>Ciclo de ${date(cycle.start)} · ${cycle.tasks.length} tarefas tratadas</p>`).join('')}</div></details>` : ''}${plan.phase === 'post' ? surveyPanel(client, record.survey) + goalsPanel(client) : ''}`;
+    }).join('')}</div>${phase === 'post' && record.pastCycles?.length ? `<details class="panel section-gap schedule-group"><summary><strong>Ciclos anteriores</strong></summary><div class="inside">${record.pastCycles.map(cycle => `<p>Ciclo de ${date(cycle.start)} · ${cycle.tasks.length} tarefas tratadas</p>`).join('')}</div></details>` : ''}
+    ${phase === 'post' ? goalsPanel(client) : archived ? surveyPanel(client, record.survey) : ''}`;
 }
 
 const onboardingFields = { contact: 'Responsável da oficina', scope: 'Serviços e canais combinados', objective: 'Meta de implantação', notes: 'Pendências e observações' };
