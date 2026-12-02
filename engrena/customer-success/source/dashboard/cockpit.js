@@ -192,6 +192,48 @@ function whatsappView() {
     ${list.length ? `<ul class="work-list">${list.map(item => `<li><div><strong>${escapeHtml(item.topic)}</strong><small>${profileButton(catalog[item.clientId], 'cronograma', catalog[item.clientId].name, 'text-action')} · Desde ${shortDate(item.date)}</small></div><span class="mini-tag ${item.direction === 'Engrena' ? 'engrena' : 'office'}">Aguardando ${item.direction}</span>${button('whatsapp-done', 'Marcar respondido', item.id)}</li>`).join('')}</ul>` : '<p class="empty">Todos os retornos deste filtro estão em dia.</p>'}</section>`;
 }
 
+const connectionSeed = {
+  c1: { ending: '0101', connected: true },
+  c2: { ending: '0102', connected: true },
+  c3: { ending: '0103', connected: false },
+  c4: { ending: '0104', connected: true },
+  c5: { ending: '0105', connected: true },
+  c6: { ending: '0106', connected: true },
+  c8: { ending: '0108', connected: false },
+};
+
+function whatsappConnection(id) {
+  return connectionSeed[id] ?? { ending: null, connected: false };
+}
+
+function connectionTag(connected, inProfile = false) {
+  const status = connected ? 'Conectado' : 'Desconectado';
+  return `<span class="tag connection-tag ${connected ? 'green' : 'red'}${inProfile ? ' connection-profile' : ''}">
+    <i aria-hidden="true"></i>${inProfile ? `WhatsApp ${status.toLocaleLowerCase('pt-BR')}` : status}
+  </span>`;
+}
+
+function connectionsView() {
+  const entries = Object.values(catalog).map(client => ({ client, ...whatsappConnection(client.id) }));
+  const disconnected = entries.filter(item => !item.connected).length;
+  const visible = entries.filter(item => !connectionFilter || String(item.connected) === connectionFilter)
+    .sort((a, b) => Number(a.connected) - Number(b.connected) || a.client.name.localeCompare(b.client.name, 'pt-BR'));
+  return `${page('Conexões', 'Status do WhatsApp de cada oficina no ChatEngrena.', '')}
+    <section class="panel">
+      ${panelHead('WhatsApp das oficinas', `${entries.length - disconnected} conectadas · ${disconnected} desconectadas`)}
+      <div class="filter-row"><label class="field">Status<select data-cockpit-filter="connections">
+        ${choices([['', 'Todos'], ['false', 'Desconectados'], ['true', 'Conectados']], connectionFilter)}
+      </select></label></div>
+      ${visible.length ? `<div class="table-wrap" role="region" tabindex="0" aria-label="Conexões das oficinas">
+        <table class="connection-table"><thead><tr><th scope="col">Oficina</th><th scope="col">Número do WhatsApp</th><th scope="col">Status</th></tr></thead>
+        <tbody>${visible.map(({ client, ending, connected }) => `<tr>
+          <th scope="row">${profileButton(client, 'nota', client.name, 'client-link')}</th>
+          <td>${ending ? `Final ${escapeHtml(ending)}` : 'Sem número cadastrado'}</td>
+          <td>${connectionTag(connected)}</td>
+        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">Nenhuma oficina com este status.</p>'}
+    </section>`;
+}
+
 const bucketLabels = { overdue: 'Vencidas', today: 'Hoje', week: 'Nesta semana' };
 function tasksView() {
   const buckets = dashboardTasks();
@@ -329,13 +371,15 @@ function goalsPanel(client) {
         Schedule.today > goal.end ? 'Encerrada' : 'Em andamento';
       return `<article class="goal-card">
         <header><h3>${escapeHtml(type.label)}</h3>${tag(status)}</header>
-        <p class="goal-target">${type.maximum ? 'Até' : 'Pelo menos'} <strong>${goalValue(goal.target, type)}</strong></p>
-        <dl class="goal-dates"><div><dt>Início</dt><dd>${date(goal.start) || 'A definir'}</dd></div><div><dt>Fim</dt><dd>${date(goal.end) || 'A definir'}</dd></div></dl>
         <div class="goal-progress">
+          <p class="goal-target">${actual == null
+            ? `${type.maximum ? 'Limite' : 'Objetivo'} <strong>${goalValue(goal.target, type)}</strong>`
+            : `<strong>${type.count ? goalNumber.format(actual) : goalValue(actual, type)}</strong> ${type.maximum ? 'de um limite de' : 'de'} <strong>${type.count ? goalNumber.format(goal.target) : goalValue(goal.target, type)}</strong>`}</p>
           ${progress == null ? '<div class="goal-track" aria-hidden="true"></div><small>Sem resultado registrado</small>' :
             `<progress aria-label="Progresso da meta de ${escapeHtml(type.label)}" value="${progress}" max="100"></progress>
-            <small>Resultado de ${goalValue(actual, type)} · ${reached ? 'Meta atingida' : `${goalNumber.format(progress)}% do alvo`}</small><small>${result.source}</small>`}
+            <small>${reached ? 'Meta atingida · ' : ''}${result.source}</small>`}
         </div>
+        <dl class="goal-dates"><div><dt>Início</dt><dd>${date(goal.start) || 'A definir'}</dd></div><div><dt>Fim</dt><dd>${date(goal.end) || 'A definir'}</dd></div></dl>
         ${button('goal-edit', 'Editar meta', goal.id, 'quiet goal-edit')}
       </article>`;
     }).join('')}</div>` : '<p class="empty">Adicione a primeira meta para esta oficina.</p>'}</section>`;

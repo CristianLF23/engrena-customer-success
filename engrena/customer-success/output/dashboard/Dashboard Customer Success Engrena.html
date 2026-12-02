@@ -115,8 +115,8 @@ th{white-space:nowrap;font-size:12px;color:var(--soft);background:#f8fbff;font-w
 th:first-child,td:first-child{padding-left:19px}
 th:last-child,td:last-child{padding-right:19px}
 td:first-child{min-width:194px}
-td .client-link{color:var(--ink);font-weight:700;border:0;background:none;padding:0;text-align:left;min-height:32px}
-td .client-link:hover{text-decoration:underline;color:var(--blue-deep)}
+table .client-link{color:var(--ink);font-weight:700;border:0;background:none;padding:0;text-align:left;min-height:32px}
+table .client-link:hover{text-decoration:underline;color:var(--blue-deep)}
 td small{display:block;font-size:11px;color:var(--soft)}
 tbody tr:hover{background:#f8fbff}
 .table-result{padding:12px 19px;color:var(--soft);border-top:1px solid var(--edge);font-size:12px}
@@ -143,6 +143,23 @@ tbody tr:hover{background:#f8fbff}
 .detail-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .detail-top h1{font-size:clamp(29px,3.1vw,42px)}
 .detail-top .tag{margin-top:3px}
+.client-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.tag.connection-tag{border-radius:999px;padding:4px 10px;white-space:nowrap}
+.connection-tag i{position:relative;width:7px;height:7px}
+.connection-profile i::after{content:"";position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;opacity:0;animation:connection-pulse 1.4s ease-out 3}
+@keyframes connection-pulse{
+  from{transform:scale(1);opacity:.65}
+  to{transform:scale(2.6);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.connection-profile i::after{animation:none}}
+.connection-table tbody th{background:var(--white);text-align:left}
+.connection-table td:nth-child(2){font-size:13px;color:var(--soft)}
+@media(max-width:480px){
+  .connection-table th,.connection-table td{padding-inline:8px;white-space:normal}
+  .connection-table .connection-tag{padding-inline:7px}
+  .connection-table tbody .client-link{font-size:12px}
+  .connection-table td:nth-child(2){font-size:12px}
+}
 .summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:11px}
 .summary-metrics div{border-top:1px solid var(--edge);padding-top:8px}
 .summary-metrics dt{color:var(--soft);font-size:12px}
@@ -299,14 +316,15 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .schedule-goals{margin-top:8px}
 .goal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:12px;padding:0 16px 16px}
 .goal-card{min-width:0;display:flex;flex-direction:column;gap:10px;padding:13px 14px 7px;border:1px solid var(--edge);border-radius:8px}
-.goal-card header{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 8px;justify-content:space-between}
+.goal-card header{display:grid;gap:5px}
 .goal-card h3{font-size:15px;line-height:1.3;margin:0;text-wrap:balance}
 .goal-target{margin:0;color:var(--soft);font-size:13px}
-.goal-target strong{color:var(--ink);font-size:19px;overflow-wrap:anywhere}
+.goal-target strong{color:var(--ink);font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .goal-dates{display:flex;gap:8px 22px;flex-wrap:wrap;margin:0}
 .goal-dates dt,.goal-progress small{color:var(--soft);font-size:12px}
 .goal-dates dd{margin:1px 0 0;font-variant-numeric:tabular-nums;font-weight:650}
-.goal-progress{display:grid;gap:3px;margin-top:auto}
+.goal-progress{display:grid;gap:3px}
+.goal-dates{margin-top:auto}
 .goal-progress progress,.goal-track{display:block;width:100%;max-width:none;height:8px;margin:2px 0 3px;border:0;border-radius:8px;background:#e8eef6;overflow:hidden;appearance:none}
 .goal-progress progress::-webkit-progress-bar{background:#e8eef6}
 .goal-progress progress::-webkit-progress-value{background:var(--blue);border-radius:8px}
@@ -388,6 +406,7 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
           <button data-view="clients"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg> Saúde da carteira</button>
           <button data-view="tasks"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1 1 2-2m-3 7 1 1 2-2m3-5h3m-3 6h3"/></svg> Tarefas</button>
           <button data-view="whatsapp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-11.3 6.5L4 20l1.5-4.7A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 12h.01m3 0h.01m3 0h.01"/></svg> WhatsApp <span id="whatsapp-count"></span></button>
+          <button data-view="connections"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 15.5 11 17a4.2 4.2 0 0 1-6-6l3-3a4.2 4.2 0 0 1 6 0m-2.5.5L13 7a4.2 4.2 0 0 1 6 6l-3 3a4.2 4.2 0 0 1-6 0"/></svg> Conexões</button>
           <button data-view="ads"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16v-5m6 5V7m6 9V4"/></svg> Anúncios</button>
           <button data-view="alerts"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 8h18c0-1-3-2-3-8M10 20h4"/></svg> Prioridades <span id="nav-count"></span></button>
           <button data-view="reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5m5 5V6m5 10V9"/></svg> Relatórios</button>
@@ -1190,6 +1209,48 @@ function whatsappView() {
     ${list.length ? `<ul class="work-list">${list.map(item => `<li><div><strong>${escapeHtml(item.topic)}</strong><small>${profileButton(catalog[item.clientId], 'cronograma', catalog[item.clientId].name, 'text-action')} · Desde ${shortDate(item.date)}</small></div><span class="mini-tag ${item.direction === 'Engrena' ? 'engrena' : 'office'}">Aguardando ${item.direction}</span>${button('whatsapp-done', 'Marcar respondido', item.id)}</li>`).join('')}</ul>` : '<p class="empty">Todos os retornos deste filtro estão em dia.</p>'}</section>`;
 }
 
+const connectionSeed = {
+  c1: { ending: '0101', connected: true },
+  c2: { ending: '0102', connected: true },
+  c3: { ending: '0103', connected: false },
+  c4: { ending: '0104', connected: true },
+  c5: { ending: '0105', connected: true },
+  c6: { ending: '0106', connected: true },
+  c8: { ending: '0108', connected: false },
+};
+
+function whatsappConnection(id) {
+  return connectionSeed[id] ?? { ending: null, connected: false };
+}
+
+function connectionTag(connected, inProfile = false) {
+  const status = connected ? 'Conectado' : 'Desconectado';
+  return `<span class="tag connection-tag ${connected ? 'green' : 'red'}${inProfile ? ' connection-profile' : ''}">
+    <i aria-hidden="true"></i>${inProfile ? `WhatsApp ${status.toLocaleLowerCase('pt-BR')}` : status}
+  </span>`;
+}
+
+function connectionsView() {
+  const entries = Object.values(catalog).map(client => ({ client, ...whatsappConnection(client.id) }));
+  const disconnected = entries.filter(item => !item.connected).length;
+  const visible = entries.filter(item => !connectionFilter || String(item.connected) === connectionFilter)
+    .sort((a, b) => Number(a.connected) - Number(b.connected) || a.client.name.localeCompare(b.client.name, 'pt-BR'));
+  return `${page('Conexões', 'Status do WhatsApp de cada oficina no ChatEngrena.', '')}
+    <section class="panel">
+      ${panelHead('WhatsApp das oficinas', `${entries.length - disconnected} conectadas · ${disconnected} desconectadas`)}
+      <div class="filter-row"><label class="field">Status<select data-cockpit-filter="connections">
+        ${choices([['', 'Todos'], ['false', 'Desconectados'], ['true', 'Conectados']], connectionFilter)}
+      </select></label></div>
+      ${visible.length ? `<div class="table-wrap" role="region" tabindex="0" aria-label="Conexões das oficinas">
+        <table class="connection-table"><thead><tr><th scope="col">Oficina</th><th scope="col">Número do WhatsApp</th><th scope="col">Status</th></tr></thead>
+        <tbody>${visible.map(({ client, ending, connected }) => `<tr>
+          <th scope="row">${profileButton(client, 'nota', client.name, 'client-link')}</th>
+          <td>${ending ? `Final ${escapeHtml(ending)}` : 'Sem número cadastrado'}</td>
+          <td>${connectionTag(connected)}</td>
+        </tr>`).join('')}</tbody></table></div>` : '<p class="empty">Nenhuma oficina com este status.</p>'}
+    </section>`;
+}
+
 const bucketLabels = { overdue: 'Vencidas', today: 'Hoje', week: 'Nesta semana' };
 function tasksView() {
   const buckets = dashboardTasks();
@@ -1327,13 +1388,15 @@ function goalsPanel(client) {
         Schedule.today > goal.end ? 'Encerrada' : 'Em andamento';
       return `<article class="goal-card">
         <header><h3>${escapeHtml(type.label)}</h3>${tag(status)}</header>
-        <p class="goal-target">${type.maximum ? 'Até' : 'Pelo menos'} <strong>${goalValue(goal.target, type)}</strong></p>
-        <dl class="goal-dates"><div><dt>Início</dt><dd>${date(goal.start) || 'A definir'}</dd></div><div><dt>Fim</dt><dd>${date(goal.end) || 'A definir'}</dd></div></dl>
         <div class="goal-progress">
+          <p class="goal-target">${actual == null
+            ? `${type.maximum ? 'Limite' : 'Objetivo'} <strong>${goalValue(goal.target, type)}</strong>`
+            : `<strong>${type.count ? goalNumber.format(actual) : goalValue(actual, type)}</strong> ${type.maximum ? 'de um limite de' : 'de'} <strong>${type.count ? goalNumber.format(goal.target) : goalValue(goal.target, type)}</strong>`}</p>
           ${progress == null ? '<div class="goal-track" aria-hidden="true"></div><small>Sem resultado registrado</small>' :
             `<progress aria-label="Progresso da meta de ${escapeHtml(type.label)}" value="${progress}" max="100"></progress>
-            <small>Resultado de ${goalValue(actual, type)} · ${reached ? 'Meta atingida' : `${goalNumber.format(progress)}% do alvo`}</small><small>${result.source}</small>`}
+            <small>${reached ? 'Meta atingida · ' : ''}${result.source}</small>`}
         </div>
+        <dl class="goal-dates"><div><dt>Início</dt><dd>${date(goal.start) || 'A definir'}</dd></div><div><dt>Fim</dt><dd>${date(goal.end) || 'A definir'}</dd></div></dl>
         ${button('goal-edit', 'Editar meta', goal.id, 'quiet goal-edit')}
       </article>`;
     }).join('')}</div>` : '<p class="empty">Adicione a primeira meta para esta oficina.</p>'}</section>`;
@@ -1415,6 +1478,7 @@ let taskBucket = 'today';
 let adsChannel = '';
 let campaignId = '';
 let whatsappFilter = '';
+let connectionFilter = '';
 
 function loadStorage() {
   const empty = { edits: {}, interventions: structuredClone(CS.firstActions), seen: {}, schedules: {}, newClients: [], goals: {}, whatsappReplies: {}, operationReviews: {} };
@@ -1731,11 +1795,11 @@ function detailView() {
         <div class="inside">${records.length ? `<ul class="intervention-list">${records.map(interventionCard).join('')}</ul>` : '<p class="empty">Nenhuma intervenção registrada até esta semana.</p>'}</div></section>
       </div>`,
   };
-  const priorLabel = { overview: 'Visão geral', alerts: 'Prioridades', clients: 'Saúde da carteira', tasks: 'Tarefas', ads: 'Anúncios', whatsapp: 'WhatsApp', reports: 'Relatórios' }[priorView];
+  const priorLabel = { overview: 'Visão geral', alerts: 'Prioridades', clients: 'Saúde da carteira', tasks: 'Tarefas', ads: 'Anúncios', whatsapp: 'WhatsApp', connections: 'Conexões', reports: 'Relatórios' }[priorView];
   return `
     <div class="row no-print">${button('view', `Voltar · ${priorLabel}`, priorView, 'quiet')}</div>
     <div class="pagehead">
-      <div class="detail-top"><div><p class="eyebrow">${escapeHtml(client.plan)} · ${escapeHtml(health.schedule.stage)}</p><h1>${escapeHtml(client.name)}</h1>
+      <div class="detail-top"><div><p class="eyebrow">${escapeHtml(client.plan)} · ${escapeHtml(health.schedule.stage)}</p><div class="client-title"><h1>${escapeHtml(client.name)}</h1>${connectionTag(whatsappConnection(client.id).connected, true)}</div>
       <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p></div></div>${interval()}
     </div>
     <div class="kpis">
@@ -1826,7 +1890,7 @@ function exportReport() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const screens = { overview: cockpitOverview, clients: clientsView, alerts: alertsView, reports: reportsView, tasks: tasksView, ads: adsView, whatsapp: whatsappView, detail: detailView };
+const screens = { overview: cockpitOverview, clients: clientsView, alerts: alertsView, reports: reportsView, tasks: tasksView, ads: adsView, whatsapp: whatsappView, connections: connectionsView, detail: detailView };
 function render() {
   const selected = currentView === 'detail' ? priorView : currentView;
   document.querySelectorAll('[data-view]').forEach(element => {
@@ -2361,6 +2425,7 @@ document.addEventListener('change', event => {
     }
     if (cockpitFilter === 'campaign') campaignId = field.value;
     if (cockpitFilter === 'whatsapp') whatsappFilter = field.value;
+    if (cockpitFilter === 'connections') connectionFilter = field.value;
     render();
     workspace.querySelector(`[data-cockpit-filter="${cockpitFilter}"]`)?.focus({ preventScroll: true });
   }

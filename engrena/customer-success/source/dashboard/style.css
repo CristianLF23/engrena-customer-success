@@ -109,8 +109,8 @@ th{white-space:nowrap;font-size:12px;color:var(--soft);background:#f8fbff;font-w
 th:first-child,td:first-child{padding-left:19px}
 th:last-child,td:last-child{padding-right:19px}
 td:first-child{min-width:194px}
-td .client-link{color:var(--ink);font-weight:700;border:0;background:none;padding:0;text-align:left;min-height:32px}
-td .client-link:hover{text-decoration:underline;color:var(--blue-deep)}
+table .client-link{color:var(--ink);font-weight:700;border:0;background:none;padding:0;text-align:left;min-height:32px}
+table .client-link:hover{text-decoration:underline;color:var(--blue-deep)}
 td small{display:block;font-size:11px;color:var(--soft)}
 tbody tr:hover{background:#f8fbff}
 .table-result{padding:12px 19px;color:var(--soft);border-top:1px solid var(--edge);font-size:12px}
@@ -137,6 +137,23 @@ tbody tr:hover{background:#f8fbff}
 .detail-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .detail-top h1{font-size:clamp(29px,3.1vw,42px)}
 .detail-top .tag{margin-top:3px}
+.client-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.tag.connection-tag{border-radius:999px;padding:4px 10px;white-space:nowrap}
+.connection-tag i{position:relative;width:7px;height:7px}
+.connection-profile i::after{content:"";position:absolute;inset:0;border:1px solid currentColor;border-radius:50%;opacity:0;animation:connection-pulse 1.4s ease-out 3}
+@keyframes connection-pulse{
+  from{transform:scale(1);opacity:.65}
+  to{transform:scale(2.6);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.connection-profile i::after{animation:none}}
+.connection-table tbody th{background:var(--white);text-align:left}
+.connection-table td:nth-child(2){font-size:13px;color:var(--soft)}
+@media(max-width:480px){
+  .connection-table th,.connection-table td{padding-inline:8px;white-space:normal}
+  .connection-table .connection-tag{padding-inline:7px}
+  .connection-table tbody .client-link{font-size:12px}
+  .connection-table td:nth-child(2){font-size:12px}
+}
 .summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:11px}
 .summary-metrics div{border-top:1px solid var(--edge);padding-top:8px}
 .summary-metrics dt{color:var(--soft);font-size:12px}
@@ -293,14 +310,15 @@ progress{height:8px;accent-color:var(--blue);width:100%;max-width:132px}
 .schedule-goals{margin-top:8px}
 .goal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:12px;padding:0 16px 16px}
 .goal-card{min-width:0;display:flex;flex-direction:column;gap:10px;padding:13px 14px 7px;border:1px solid var(--edge);border-radius:8px}
-.goal-card header{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px 8px;justify-content:space-between}
+.goal-card header{display:grid;gap:5px}
 .goal-card h3{font-size:15px;line-height:1.3;margin:0;text-wrap:balance}
 .goal-target{margin:0;color:var(--soft);font-size:13px}
-.goal-target strong{color:var(--ink);font-size:19px;overflow-wrap:anywhere}
+.goal-target strong{color:var(--ink);font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .goal-dates{display:flex;gap:8px 22px;flex-wrap:wrap;margin:0}
 .goal-dates dt,.goal-progress small{color:var(--soft);font-size:12px}
 .goal-dates dd{margin:1px 0 0;font-variant-numeric:tabular-nums;font-weight:650}
-.goal-progress{display:grid;gap:3px;margin-top:auto}
+.goal-progress{display:grid;gap:3px}
+.goal-dates{margin-top:auto}
 .goal-progress progress,.goal-track{display:block;width:100%;max-width:none;height:8px;margin:2px 0 3px;border:0;border-radius:8px;background:#e8eef6;overflow:hidden;appearance:none}
 .goal-progress progress::-webkit-progress-bar{background:#e8eef6}
 .goal-progress progress::-webkit-progress-value{background:var(--blue);border-radius:8px}

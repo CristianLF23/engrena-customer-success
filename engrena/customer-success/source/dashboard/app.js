@@ -43,6 +43,7 @@ let taskBucket = 'today';
 let adsChannel = '';
 let campaignId = '';
 let whatsappFilter = '';
+let connectionFilter = '';
 
 function loadStorage() {
   const empty = { edits: {}, interventions: structuredClone(CS.firstActions), seen: {}, schedules: {}, newClients: [], goals: {}, whatsappReplies: {}, operationReviews: {} };
@@ -359,11 +360,11 @@ function detailView() {
         <div class="inside">${records.length ? `<ul class="intervention-list">${records.map(interventionCard).join('')}</ul>` : '<p class="empty">Nenhuma intervenção registrada até esta semana.</p>'}</div></section>
       </div>`,
   };
-  const priorLabel = { overview: 'Visão geral', alerts: 'Prioridades', clients: 'Saúde da carteira', tasks: 'Tarefas', ads: 'Anúncios', whatsapp: 'WhatsApp', reports: 'Relatórios' }[priorView];
+  const priorLabel = { overview: 'Visão geral', alerts: 'Prioridades', clients: 'Saúde da carteira', tasks: 'Tarefas', ads: 'Anúncios', whatsapp: 'WhatsApp', connections: 'Conexões', reports: 'Relatórios' }[priorView];
   return `
     <div class="row no-print">${button('view', `Voltar · ${priorLabel}`, priorView, 'quiet')}</div>
     <div class="pagehead">
-      <div class="detail-top"><div><p class="eyebrow">${escapeHtml(client.plan)} · ${escapeHtml(health.schedule.stage)}</p><h1>${escapeHtml(client.name)}</h1>
+      <div class="detail-top"><div><p class="eyebrow">${escapeHtml(client.plan)} · ${escapeHtml(health.schedule.stage)}</p><div class="client-title"><h1>${escapeHtml(client.name)}</h1>${connectionTag(whatsappConnection(client.id).connected, true)}</div>
       <p class="lead">${escapeHtml(client.owner)} · Cliente desde ${date(client.since)}</p></div></div>${interval()}
     </div>
     <div class="kpis">
@@ -454,7 +455,7 @@ function exportReport() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const screens = { overview: cockpitOverview, clients: clientsView, alerts: alertsView, reports: reportsView, tasks: tasksView, ads: adsView, whatsapp: whatsappView, detail: detailView };
+const screens = { overview: cockpitOverview, clients: clientsView, alerts: alertsView, reports: reportsView, tasks: tasksView, ads: adsView, whatsapp: whatsappView, connections: connectionsView, detail: detailView };
 function render() {
   const selected = currentView === 'detail' ? priorView : currentView;
   document.querySelectorAll('[data-view]').forEach(element => {
@@ -989,6 +990,7 @@ document.addEventListener('change', event => {
     }
     if (cockpitFilter === 'campaign') campaignId = field.value;
     if (cockpitFilter === 'whatsapp') whatsappFilter = field.value;
+    if (cockpitFilter === 'connections') connectionFilter = field.value;
     render();
     workspace.querySelector(`[data-cockpit-filter="${cockpitFilter}"]`)?.focus({ preventScroll: true });
   }

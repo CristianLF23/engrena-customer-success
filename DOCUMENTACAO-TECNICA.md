@@ -16,12 +16,18 @@ O **Kanban** mostra onde cada oportunidade está. A IA movimenta os cards automa
 | --- | --- |
 | Visão geral | Saúde geral da carteira, ranking da menor para a maior nota, tarefas de hoje, WhatsApp, implantações em andamento e volume de atendimento. |
 | Saúde da carteira | Lista de clientes com filtros e acesso ao detalhe. A nota, a etapa, os atrasos por responsável e a próxima tarefa ficam na mesma linha. |
-| Ficha da oficina | Nota, botão Ver histórico, pendências por responsável, verificações prioritárias e gavetas de Conversas, Agenda e pátio e Resultados. Também há áreas de Cronograma, Metas, Anúncios e Prioridades. |
+| Ficha da oficina | Status do WhatsApp no topo, nota, botão Ver histórico, pendências por responsável, verificações prioritárias e gavetas de Conversas, Agenda e pátio e Resultados. Também há áreas de Cronograma, Metas, Anúncios e Prioridades. |
 | Tarefas | Filas de tarefas vencidas, de hoje e dos próximos dias da semana. Atualização de status, prazo, responsável e atribuição do atraso. |
 | WhatsApp | Retornos de relacionamento aguardando a oficina ou a Engrena. A demonstração registra a resolução localmente. |
+| Conexões | Status do WhatsApp por oficina, final do número, filtro por status e atalho para o perfil. Desconectados aparecem primeiro. |
 | Anúncios | Métricas consolidadas por cliente e filtro por canal. A ficha da oficina abre a tabela e o seletor de campanhas. |
 | Prioridades | Fila consolidada de Customer Success. Filtra por área, oficina, gravidade, tipo e situação e permite abrir a oficina no detalhe. |
 | Relatórios | Resumo semanal, variações, recuperação, intervenções, sinais recorrentes, satisfação e risco. Permite imprimir e baixar texto. |
+
+### Conexões de WhatsApp
+
+- A demo usa um cadastro fictício por oficina em `connectionSeed`. A lista e a ficha consultam a mesma função `whatsappConnection`. O número aparece apenas pelos quatro dígitos finais. Oficinas sem vínculo exibem **Sem número cadastrado** na lista e **WhatsApp desconectado** na ficha. A conexão é independente dos retornos pendentes e do período dos indicadores.
+- Na implantação, obtenha o número vinculado e o status da sessão da integração de WhatsApp do ChatEngrena por identificador da oficina. Mostre falhas de consulta como status indisponível até que a fonte confirme a conexão.
 
 ### Cronograma e saúde da conta
 
@@ -36,7 +42,7 @@ O **Kanban** mostra onde cada oportunidade está. A IA movimenta os cards automa
 
 ### Metas da oficina
 
-- Cada meta tem identificador, tipo, início, fim, alvo numérico e resultado manual opcional. Os cartões exibem a fase pela data simulada, o período, o alvo e o progresso. As metas são propostas para aquela oficina e têm armazenamento local. Percentuais salvos na versão anterior são exibidos com as datas em aberto até a próxima edição.
+- Cada meta tem identificador, tipo, início, fim, alvo numérico e resultado manual opcional. Os cartões exibem o realizado junto ao objetivo, a barra de progresso, a fase pela data simulada e o período. As metas são propostas para aquela oficina e têm armazenamento local. Percentuais salvos na versão anterior são exibidos com as datas em aberto até a próxima edição.
 - Percentuais e volumes estabelecem um mínimo. Tempo médio de resposta estabelece um máximo em minutos. O progresso é resultado ÷ alvo para mínimos e alvo ÷ resultado para máximos, limitado a 100%. Se a condição de sucesso já for verdadeira, a barra mostra 100%, inclusive nos casos de alvo ou resultado zero.
 - Um resultado manual tem prioridade. O cálculo automático usa semanas completas que cobrem exatamente o período e com dados disponíveis. Volumes são somados. Taxas usam a soma dos numeradores dividida pela soma dos denominadores, com base mínima de cinco casos. Tempo médio usa uma semana, pois a demo não contém a base necessária para combinar médias. Agendamentos fechados usam registro manual. A barra fica sem preenchimento quando não há resultado.
 
