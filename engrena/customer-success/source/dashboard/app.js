@@ -733,14 +733,11 @@ function storeTask(form) {
 
 function updateGoalFields(form) {
   const type = goalTypes[form.elements.type.value];
-  const unit = type.count ? 'quantidade' : type.unit;
-  form.querySelector('[data-goal-target]').textContent = `${type.maximum ? 'Limite da meta' : 'Valor da meta'} (${unit})`;
-  form.querySelector('[data-goal-actual]').textContent = `Resultado registrado (${unit})`;
+  const minutes = type.unit === 'min';
+  form.querySelector('[data-goal-target]').textContent = minutes ? 'Limite em minutos' : 'Quantidade desejada';
+  form.querySelector('[data-goal-actual]').textContent = minutes ? 'Tempo registrado em minutos' : 'Quantidade realizada';
   for (const name of ['target', 'actual']) {
-    const field = form.elements[name];
-    field.step = type.count ? '1' : '0.1';
-    if (type.unit === '%') field.max = '100';
-    else field.removeAttribute('max');
+    form.elements[name].step = minutes ? '0.1' : '1';
   }
 }
 
@@ -791,7 +788,7 @@ function storeGoal(form, remove) {
   }
   const target = Number(values.get('target'));
   const actual = values.get('actual') === '' ? null : Number(values.get('actual'));
-  const goal = { id: id || (globalThis.crypto?.randomUUID?.() || `goal-${Date.now()}`), type, start, end, target, actual };
+  const goal = { id: id || (globalThis.crypto?.randomUUID?.() || `goal-${Date.now()}`), type, unit: goalTypes[type].unit, start, end, target, actual };
   goals[clientId] = stored ? entries.map(item => item.id === id ? goal : item) : [goal, ...entries];
   closeAndRender('goal-edit', goal.id);
   save('Meta salva.');

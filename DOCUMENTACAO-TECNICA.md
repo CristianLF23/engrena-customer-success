@@ -42,9 +42,9 @@ O **Kanban** mostra onde cada oportunidade está. A IA movimenta os cards automa
 
 ### Metas da oficina
 
-- Cada meta tem identificador, tipo, início, fim, alvo numérico e resultado manual opcional. Os cartões exibem o realizado junto ao objetivo, a barra de progresso, a fase pela data simulada e o período. As metas são propostas para aquela oficina e têm armazenamento local. Percentuais salvos na versão anterior são exibidos com as datas em aberto até a próxima edição.
-- Percentuais e volumes estabelecem um mínimo. Tempo médio de resposta estabelece um máximo em minutos. O progresso é resultado ÷ alvo para mínimos e alvo ÷ resultado para máximos, limitado a 100%. Se a condição de sucesso já for verdadeira, a barra mostra 100%, inclusive nos casos de alvo ou resultado zero.
-- Um resultado manual tem prioridade. O cálculo automático usa semanas completas que cobrem exatamente o período e com dados disponíveis. Volumes são somados. Taxas usam a soma dos numeradores dividida pela soma dos denominadores, com base mínima de cinco casos. Tempo médio usa uma semana, pois a demo não contém a base necessária para combinar médias. Agendamentos fechados usam registro manual. A barra fica sem preenchimento quando não há resultado.
+- Cada meta tem identificador, tipo, unidade, início, fim, alvo numérico e resultado manual opcional. Os cartões mostram quantidades no formato **3 de 10** e tempo de resposta em minutos. As metas são armazenadas no navegador. Metas antigas em percentual ficam com o objetivo em aberto até a redefinição em quantidade. Seus valores antigos ficam registrados em `previousRate` caso outra meta seja salva antes da redefinição.
+- As quantidades estabelecem um mínimo. Tempo médio de resposta estabelece um limite máximo em minutos. O preenchimento da barra é o resultado dividido pelo alvo para quantidades e o alvo dividido pelo resultado para tempo de resposta. A barra fica completa quando a condição de sucesso é atendida, inclusive para metas ou resultados iguais a zero.
+- Um resultado manual tem prioridade. O cálculo automático usa semanas completas que cobrem exatamente o período e com dados disponíveis. Volumes são somados. Para indicadores de prazo, some as ocorrências que cumpriram o critério. Tempo médio usa uma semana, pois a demo não contém a base necessária para combinar médias. Agendamentos fechados usam registro manual. A barra fica sem preenchimento quando falta resultado ou objetivo.
 
 ### Anúncios e atendimento
 

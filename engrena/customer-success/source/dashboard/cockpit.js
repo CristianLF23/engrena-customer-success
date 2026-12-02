@@ -306,33 +306,37 @@ function surveyPanel(client, survey) {
     <div class="inside">${statList([['Envio', sent], ['Nota individual de CSAT', rating], ['Motivo', escapeHtml(survey?.reason || 'Sem motivo registrado')]])}</div></section>`;
 }
 
-const defaultGoals = { firstReply: 85, followUp: 85, serviceValue: 90 };
+const defaultGoals = { firstReply: 25, followUp: 10, serviceValue: 8 };
 const goalTypes = {
-  ...Object.fromEntries(CS.metrics.map(item => [item.key, { label: item.name, unit: '%', measure: item.key }])),
-  firstReply: { label: 'Atendimento humano no prazo', unit: '%', measure: 'firstReply' },
-  quoteSent: { label: 'Orçamentos enviados no prazo', unit: '%', measure: 'quoteSent' },
-  responseTime: { label: 'Tempo médio de resposta', unit: 'min', maximum: true, select: row => row.speedAvg },
-  quotes: { label: 'Orçamentos enviados', unit: 'orçamentos', singular: 'orçamento', count: true, select: row => row.quotes },
-  closedBookings: { label: 'Agendamentos fechados', unit: 'agendamentos', singular: 'agendamento', count: true },
-  bookings: { label: 'Agendamentos criados', unit: 'agendamentos', singular: 'agendamento', count: true, select: row => row.booked },
-  contacts: { label: 'Contatos recebidos', unit: 'contatos', singular: 'contato', count: true, select: row => row.channels.reduce((sum, amount) => sum + amount, 0) },
-  answeredCalls: { label: 'Ligações atendidas', unit: 'ligações', singular: 'ligação', count: true, select: row => row.calls?.[1] },
+  ...Object.fromEntries(CS.metrics.map(item => [item.key, { label: item.name, unit: 'count', measure: item.key }])),
+  firstReply: { label: 'Atendimentos humanos no prazo', unit: 'count', measure: 'firstReply' },
+  quoteSent: { label: 'Orçamentos enviados no prazo', unit: 'count', measure: 'quoteSent' },
+  responseTime: { label: 'Tempo médio de resposta', unit: 'min', select: row => row.speedAvg },
+  quotes: { label: 'Orçamentos enviados', unit: 'count', select: row => row.quotes },
+  closedBookings: { label: 'Agendamentos fechados', unit: 'count' },
+  bookings: { label: 'Agendamentos criados', unit: 'count', select: row => row.booked },
+  contacts: { label: 'Contatos recebidos', unit: 'count', select: row => row.channels.reduce((sum, amount) => sum + amount, 0) },
+  answeredCalls: { label: 'Ligações atendidas', unit: 'count', select: row => row.calls?.[1] },
 };
 const goalNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 function goalEntries(client) {
   const saved = goals[client.id];
-  if (Array.isArray(saved)) return saved;
+  if (Array.isArray(saved)) return saved.map(goal => {
+    if (!goalTypes[goal.type]?.measure || goal.unit === 'count') return goal;
+    return { ...goal, unit: 'count', target: null, actual: null,
+      previousRate: { target: goal.target, actual: goal.actual } };
+  });
   const examples = !saved && CS.seed[client.id] && client.plan !== 'Assessoria';
   const targets = saved ?? (examples ? defaultGoals : {});
   const [start, end] = examples ? CS.weeks[CS.latest] : ['', ''];
   return Object.entries(targets).filter(([type, target]) => Object.hasOwn(goalTypes, type) && Number.isFinite(target))
-    .map(([type, target]) => ({ id: `legacy-${type}`, type, target, start, end, actual: null }));
+    .map(([type, target]) => ({ id: `legacy-${type}`, type, unit: 'count', target: examples ? target : null,
+      start, end, actual: null, ...(!examples && { previousRate: { target, actual: null } }) }));
 }
 
 function goalValue(value, type) {
-  const unit = value === 1 ? type.singular ?? type.unit : type.unit;
-  return `${goalNumber.format(value)}${unit === '%' ? '%' : ` ${unit}`}`;
+  return `${goalNumber.format(value)}${type.unit === 'min' ? ' min' : ''}`;
 }
 
 function goalResult(client, goal, type) {
@@ -342,18 +346,14 @@ function goalResult(client, goal, type) {
   if (!matching.length || CS.weeks[matching[0]][0] !== goal.start || CS.weeks[matching.at(-1)][1] !== goal.end) return null;
   const rows = matching.map(i => CS.baseline(client, i, edits));
   if (rows.some(row => !row)) return null;
-  let value;
-  if (type.measure) {
-    const measures = rows.map(row => row.measures[type.measure]);
-    if (measures.some(item => item?.state !== 'count')) return null;
-    const total = measures.reduce((sum, item) => sum + item.total, 0);
-    if (total < 5) return null;
-    value = 100 * measures.reduce((sum, item) => sum + item.done, 0) / total;
-  } else {
-    const values = rows.map(type.select);
-    if (values.some(item => item == null) || (!type.count && values.length !== 1)) return null;
-    value = values.reduce((sum, item) => sum + item, 0);
-  }
+  if (type.unit === 'min' && rows.length !== 1) return null;
+  const values = rows.map(row => {
+    if (!type.measure) return type.select(row);
+    const item = row.measures[type.measure];
+    return item?.state === 'count' ? item.done : null;
+  });
+  if (values.some(item => item == null)) return null;
+  const value = values.reduce((sum, item) => sum + item, 0);
   return { value, source: 'Indicadores do período' };
 }
 
@@ -362,25 +362,28 @@ function goalsPanel(client) {
   return `<section class="panel">${panelHead('Metas da oficina', '', button('goal-edit', 'Adicionar meta', '', 'button'))}
     ${entries.length ? `<div class="goal-list">${entries.map(goal => {
       const type = goalTypes[goal.type];
+      const maximum = type.unit === 'min';
+      const hasTarget = goal.target != null;
       const result = goalResult(client, goal, type);
       const actual = result?.value;
-      const reached = actual != null && (type.maximum ? actual <= goal.target : actual >= goal.target);
-      const progress = actual == null ? null : reached ? 100 :
-        (type.maximum ? goal.target / actual : actual / goal.target) * 100;
+      const reached = hasTarget && actual != null && (maximum ? actual <= goal.target : actual >= goal.target);
+      const progress = !hasTarget || actual == null ? null : reached ? 100 :
+        (maximum ? goal.target / actual : actual / goal.target) * 100;
+      const comparison = progress == null ? '' : `${goalValue(actual, type)} ${maximum ? 'de um limite de' : 'de'} ${goalValue(goal.target, type)}`;
       const status = !goal.start || !goal.end ? 'Definir datas' : Schedule.today < goal.start ? 'Planejada' :
         Schedule.today > goal.end ? 'Encerrada' : 'Em andamento';
       return `<article class="goal-card">
         <header><h3>${escapeHtml(type.label)}</h3>${tag(status)}</header>
         <div class="goal-progress">
-          <p class="goal-target">${actual == null
-            ? `${type.maximum ? 'Limite' : 'Objetivo'} <strong>${goalValue(goal.target, type)}</strong>`
-            : `<strong>${type.count ? goalNumber.format(actual) : goalValue(actual, type)}</strong> ${type.maximum ? 'de um limite de' : 'de'} <strong>${type.count ? goalNumber.format(goal.target) : goalValue(goal.target, type)}</strong>`}</p>
-          ${progress == null ? '<div class="goal-track" aria-hidden="true"></div><small>Sem resultado registrado</small>' :
-            `<progress aria-label="Progresso da meta de ${escapeHtml(type.label)}" value="${progress}" max="100"></progress>
+          <p class="goal-target">${!hasTarget ? (actual == null ? 'Objetivo a definir' : `Realizado <strong>${goalValue(actual, type)}</strong>`) : actual == null
+            ? `${maximum ? 'Limite' : 'Objetivo'} <strong>${goalValue(goal.target, type)}</strong>`
+            : `<strong>${goalValue(actual, type)}</strong> ${maximum ? 'de um limite de' : 'de'} <strong>${goalValue(goal.target, type)}</strong>`}</p>
+          ${progress == null ? `<div class="goal-track" aria-hidden="true"></div>${hasTarget ? '<small>Sem resultado registrado</small>' : ''}` :
+            `<progress aria-label="Progresso da meta de ${escapeHtml(type.label)}" aria-valuetext="${escapeHtml(comparison)}" value="${progress}" max="100"></progress>
             <small>${reached ? 'Meta atingida · ' : ''}${result.source}</small>`}
         </div>
         <dl class="goal-dates"><div><dt>Início</dt><dd>${date(goal.start) || 'A definir'}</dd></div><div><dt>Fim</dt><dd>${date(goal.end) || 'A definir'}</dd></div></dl>
-        ${button('goal-edit', 'Editar meta', goal.id, 'quiet goal-edit')}
+        ${button('goal-edit', hasTarget ? 'Editar meta' : 'Definir objetivo', goal.id, 'quiet goal-edit')}
       </article>`;
     }).join('')}</div>` : '<p class="empty">Adicione a primeira meta para esta oficina.</p>'}</section>`;
 }
