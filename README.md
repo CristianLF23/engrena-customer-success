@@ -24,4 +24,4 @@ node engrena/customer-success/source/dashboard/build.cjs
 
 O build reúne a estrutura HTML, o CSS, os modelos de saúde, cronograma e anúncios, o JavaScript da interface e o SVG da Engrena incluído aqui. Ele grava o HTML em `engrena/customer-success/output/dashboard/`. Para a demonstração, basta abrir o HTML entregue.
 
-SHA-256 do HTML da demonstração: `23f28dd02450124757ca9cfbe747f016dd05a0eebdcab6026fc20143125f7457`.
+SHA-256 do HTML da demonstração: `ff519cf817ffd3b5593b0c6a6cabb86911df33d8dc9f06eee968fcccafd232fe`.

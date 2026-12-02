@@ -95,6 +95,7 @@ const Schedule = (() => {
     const open = ordered(list.filter(task => !isDone(task)));
     const stage = open[0]?.group || (phase === 'post' ? 'Ciclo concluído' : 'Pronto para concluir');
     return { phase, stage, next: open.find(task => task.due >= on) ?? null, overdue: buckets(open, on).overdue,
+      corrections: open.filter(task => task.status === 'correction'),
       done: list.length - open.length, total: list.length, tasks: list };
   }
 

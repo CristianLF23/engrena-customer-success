@@ -176,14 +176,14 @@ function clientTable() {
   const riskSort = filters.sort === 'risk' ? 'other' : 'none';
   const nameSort = filters.sort === 'name' ? 'ascending' : 'none';
   return list.length ? `<div class="table-wrap" role="region" tabindex="0" aria-label="Tabela da carteira com rolagem horizontal se necessário"><table aria-label="Oficinas monitoradas">
-      <thead><tr><th scope="col" aria-sort="${nameSort}">Cliente</th><th scope="col" aria-sort="${numericSort}">Saúde da conta</th><th scope="col">Implantação e rotina</th><th scope="col">Atrasos</th><th scope="col" aria-sort="${riskSort}">Risco</th><th scope="col">Próxima tarefa</th></tr></thead><tbody>
+      <thead><tr><th scope="col" aria-sort="${nameSort}">Cliente</th><th scope="col" aria-sort="${numericSort}">Saúde da conta</th><th scope="col">Implantação e rotina</th><th scope="col">Atrasos e correções</th><th scope="col" aria-sort="${riskSort}">Risco</th><th scope="col">Próxima tarefa</th></tr></thead><tbody>
       ${list.map(client => {
         const health = accountHealth(client);
         const schedule = health.schedule;
         return `<tr><td>${button('client', client.name, client.id, 'client-link')}<small>${escapeHtml(client.plan)} · ${escapeHtml(client.owner)}</small></td>
-         <td>${health.score != null ? `<strong>${n(health.score)}/100</strong> ` : ''}${tag(health.label)}${health.penalty ? `<small>${n(health.penalty)} pts de atraso</small>` : ''}</td>
+         <td>${health.score != null ? `<strong>${n(health.score)}/100</strong> ` : ''}${tag(health.label)}${health.penalty ? `<small>${n(health.penalty)} pts por pendências</small>` : ''}</td>
          <td><strong>${escapeHtml(schedule.stage)}</strong><small>${schedule.done} de ${schedule.total} tarefas</small></td>
-         <td>${delayBadges(schedule.overdue)}</td><td>${tag(client.risk)}</td><td>${schedule.next ? `<strong>${escapeHtml(schedule.next.title)}</strong><small>${date(schedule.next.due)}</small>` : '<span class="help">Sem tarefa programada</span>'}</td></tr>`;
+         <td>${delayBadges(health.flags)}</td><td>${tag(client.risk)}</td><td>${schedule.next ? `<strong>${escapeHtml(schedule.next.title)}</strong><small>${date(schedule.next.due)}</small>` : '<span class="help">Sem tarefa programada</span>'}</td></tr>`;
       }).join('')}</tbody></table></div><div class="table-result" role="status">${list.length} oficinas com os filtros atuais</div>` :
     `<p class="empty" role="status">Nenhuma oficina corresponde aos filtros. ${button('clear', 'Limpar filtros', '', 'quiet')}</p>`;
 }
@@ -311,9 +311,9 @@ function detailView() {
   const available = row && client.plan !== 'Assessoria';
   const noOperation = '<p>Dados operacionais indisponíveis nesta semana.</p>';
   const sections = {
-    nota: () => `<section class="panel health-calculation">${panelHead('Atrasos e saúde da conta', 'Desconto pelas tarefas do cronograma vencidas.', profileButton(client, 'cronograma', 'Ver cronograma'))}
+    nota: () => `<section class="panel health-calculation">${panelHead('Pendências e saúde da conta', 'Desconto por tarefas vencidas ou em correção.', profileButton(client, 'cronograma', 'Ver cronograma'))}
       <div class="inside"><div class="health-formula">${healthBreakdown(health) || '<span>Nota operacional indisponível</span>'}${health.score == null ? '' : ` <strong>${n(health.score)}/100</strong>`}</div>
-      <p class="help">${index === CS.latest ? 'Atrasos na agenda da data simulada.' : 'No histórico, a saúde mostra a base operacional da semana.'}</p>${delayBadges(health.schedule.overdue)}</div></section>
+      <p class="help">${index === CS.latest ? 'Pendências na agenda da data simulada.' : 'No histórico, a saúde mostra a base operacional da semana.'}</p>${delayBadges(health.flags)}</div></section>
       <section class="panel section-gap">${panelHead('Composição da nota operacional', 'Abra cada bloco para conferir os casos, o prazo e os pontos perdidos.')}${scoreBreakdown(score)}</section>
       <section class="panel section-gap">${panelHead('Histórico da nota operacional')}${chart('detail-chart', history, 'client')}</section>`,
     cronograma: () => scheduleView(client),
@@ -483,7 +483,7 @@ function method(trigger) {
     <p><strong>Cobertura.</strong> A nota exige 70% do peso aplicável e critérios válidos em pelo menos dois blocos. Conversas e Prioridades comerciais precisam ter pelo menos metade do próprio peso aplicável com dados válidos. A base mínima é de cinco casos por critério. Zero oportunidades comprovadas retira o critério do peso aplicável.</p>
     <p><strong>Faixas.</strong> Saudável de 85 a 100. Atenção de 60 a 84. Crítico de 0 a 59. Assessoria sem ChatEngrena acompanha demanda, satisfação e risco.</p>
     <p><strong>Responsabilidade da oficina.</strong> A nota considera as ações que dependem da equipe. Kanban, pós-venda automático e falhas da IA são acompanhados fora da pontuação. Na ficha, abra Nota de saúde para ver os prazos e o cálculo de cada critério.</p>
-    <p><strong>Tarefas e saúde da conta.</strong> Na semana mais recente, cada tarefa vencida atribuída à Engrena ou à oficina desconta 3 pontos da nota operacional, até 18. Tarefas com causa a verificar permanecem visíveis. O recorte das tarefas usa ${date(Schedule.today)}, a data simulada da demo.</p>
+    <p><strong>Tarefas e saúde da conta.</strong> Na semana mais recente, cada tarefa vencida ou em correção atribuída à Engrena ou à oficina desconta 3 pontos da nota operacional, até 18. Uma tarefa que se encaixa nos dois casos conta uma vez. Tarefas com causa a verificar permanecem visíveis. A data simulada da agenda é ${date(Schedule.today)}.</p>
     <p><strong>Anúncios.</strong> A taxa de conversão divide as conversões pelos cliques. CTR divide cliques por impressões. O custo por conversão divide investimento por conversões. Para contas e para a carteira, os indicadores usam as somas das campanhas.</p>
     <p><strong>Risco alto.</strong> Intenção de cancelar, falha crítica aberta ou avaliação de 3 ou menos. A receita em risco soma as mensalidades fictícias da Engrena desses contratos. A satisfação e os valores que a oficina registrou aparecem separadamente.</p>
     <p><strong>Demonstração local.</strong> Os indicadores editáveis são da semana mais recente. Cadastros, tarefas, metas e simulações ficam neste navegador quando o armazenamento local está disponível.</p>`, trigger);
@@ -663,12 +663,12 @@ function taskDialog(value, trigger) {
   const [id, taskId] = value.split('/');
   const task = Schedule.tasks(scheduleRecords[id]).find(item => item.id === taskId);
   if (!task) return;
-  const active = task.notApplicable ? 'not_applicable' : task.doneAt ? 'done' : 'open';
+  const active = task.notApplicable ? 'not_applicable' : task.doneAt ? 'done' : task.status === 'correction' ? 'correction' : 'open';
   modal(task.title, `<form id="task-form" class="edit-grid" data-client="${escapeHtml(id)}" data-task="${escapeHtml(taskId)}">
     <p><strong>${escapeHtml(catalog[id].name)}</strong> · ${escapeHtml(task.group)}</p><p>${escapeHtml(task.detail)}</p>
-    <label class="field">Status<select name="status">${choices([['open', 'Em aberto'], ['done', 'Concluída'], ['not_applicable', 'Não se aplica']], active)}</select></label>
+    <label class="field">Status<select name="status">${choices([['open', 'Em aberto'], ['correction', 'Em correção'], ['done', 'Concluída'], ['not_applicable', 'Não se aplica']], active)}</select></label>
     <label class="field">Responsável por executar<select name="owner">${choices(['Engrena', 'Oficina'], task.owner)}</select></label>
-    <label class="field">Atribuição do atraso<select name="blocker">${choices(['Engrena', 'Oficina', ['Pendente', 'A verificar']], responsible(task))}</select></label>
+    <label class="field">Atribuição do atraso ou falha<select name="blocker">${choices(['Engrena', 'Oficina', ['Pendente', 'A verificar']], responsible(task))}</select></label>
     <label class="field">Prazo<input type="date" name="due" value="${escapeHtml(task.due)}" required></label>
     <label class="field">Evidência, observação ou motivo<textarea name="note" maxlength="500">${escapeHtml(task.note ?? '')}</textarea></label>
     <p class="error" role="alert"></p><div class="form-actions">${button('close', 'Cancelar')}<button class="button" type="submit">Salvar tarefa</button></div>
@@ -682,7 +682,7 @@ function storeTask(form) {
   const record = scheduleRecords[client];
   const prior = Schedule.tasks(record).find(item => item.id === task);
   if (!prior) return;
-  if (record.completedAt && prior.phase === 'onboarding' && status === 'open') {
+  if (record.completedAt && prior.phase === 'onboarding' && (status === 'open' || status === 'correction')) {
     form.querySelector('.error').textContent = 'A ficha de implantação já foi encerrada. Registre uma intervenção se houver nova pendência.';
     return;
   }

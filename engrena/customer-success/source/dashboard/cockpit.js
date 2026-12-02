@@ -18,15 +18,20 @@ const profileButton = (client, section, label, css = 'quiet') => `<button type="
 
 function accountHealth(client) {
   const schedule = Schedule.summary(scheduleRecords[client.id]);
-  const data = Schedule.impact(client.adoption.value, index === CS.latest ? schedule.overdue : []);
+  const flags = flaggedTasks(schedule);
+  const data = Schedule.impact(client.adoption.value, index === CS.latest ? flags : []);
   const label = data.score == null ? client.adoption.label : data.score >= 85 ? 'Saudável' : data.score >= 60 ? 'Atenção' : 'Crítico';
-  return { ...data, label, schedule };
+  return { ...data, label, schedule, flags };
 }
 
 function compareHealth(a, b) {
   const left = accountHealth(a);
   const right = accountHealth(b);
-  return (left.score ?? 101) - (right.score ?? 101) || right.schedule.overdue.length - left.schedule.overdue.length || a.name.localeCompare(b.name, 'pt-BR');
+  return (left.score ?? 101) - (right.score ?? 101) || right.flags.length - left.flags.length || a.name.localeCompare(b.name, 'pt-BR');
+}
+
+function flaggedTasks(schedule) {
+  return [...new Map([...schedule.overdue, ...schedule.corrections].map(task => [task.id, task])).values()];
 }
 
 function responsible(task) { return task.blocker || task.owner || 'Pendente'; }
@@ -70,10 +75,12 @@ function rankList(clients) {
   return `<ol class="rank-list">${clients.map((client, index) => {
     const health = accountHealth(client);
     const overdue = health.schedule.overdue[0];
+    const correction = health.schedule.corrections[0];
     const next = health.schedule.next;
     return `<li><span class="rank-place" aria-label="Posição ${index + 1}">${String(index + 1).padStart(2, '0')}</span><div class="rank-client">${profileButton(client, 'nota', client.name, 'text-action')}
       <small>${escapeHtml(health.schedule.stage)}</small>
       ${overdue ? `<small class="urgent-text">Vencida · ${escapeHtml(overdue.title)} · ${escapeHtml(responsible(overdue) === 'Pendente' ? 'A verificar' : responsible(overdue))}</small>` : ''}
+      ${correction && correction.id !== overdue?.id ? `<small class="urgent-text">Em correção · ${escapeHtml(correction.title)}</small>` : ''}
       ${next ? `<small>Próxima · ${escapeHtml(next.title)} · ${shortDate(next.due)}</small>` : ''}</div>${healthBadge(health)}</li>`;
   }).join('')}</ol>`;
 }
@@ -119,7 +126,8 @@ function cockpitOverview() {
       <section class="panel">${panelHead('Onboardings em andamento', `${activeOnboarding.length} oficinas em implantação`)}
         <ul class="onboarding-preview">${activeOnboarding.map(client => {
           const plan = Schedule.summary(scheduleRecords[client.id]);
-          return `<li><div>${profileButton(client, 'cronograma', client.name, 'text-action')} <small>${escapeHtml(plan.stage)}</small></div><span class="onboarding-meter"><progress aria-label="Progresso do onboarding" value="${plan.done}" max="${plan.total || 1}"></progress><span>${plan.done}/${plan.total}</span></span><div><small>${plan.next ? `Próxima · ${escapeHtml(plan.next.title)} · ${shortDate(plan.next.due)}` : 'Sem tarefa futura programada'}</small>${plan.overdue[0] ? `<small class="urgent-text">Vencida · ${escapeHtml(plan.overdue[0].title)}</small>` : ''}</div><span>${delayBadges(plan.overdue)}</span></li>`;
+          const priority = plan.overdue[0] || plan.corrections[0];
+          return `<li><div>${profileButton(client, 'cronograma', client.name, 'text-action')} <small>${escapeHtml(plan.stage)}</small></div><span class="onboarding-meter"><progress aria-label="Progresso do onboarding" value="${plan.done}" max="${plan.total || 1}"></progress><span>${plan.done}/${plan.total}</span></span><div><small>${plan.next ? `Próxima · ${escapeHtml(plan.next.title)} · ${shortDate(plan.next.due)}` : 'Sem tarefa futura programada'}</small>${priority ? `<small class="urgent-text">${plan.overdue.length ? 'Vencida' : 'Em correção'} · ${escapeHtml(priority.title)}</small>` : ''}</div><span>${delayBadges(flaggedTasks(plan))}</span></li>`;
         }).join('')}</ul>${activeOnboarding.length ? '' : '<p class="empty">Nenhuma oficina está em implantação.</p>'}</section>
       <section class="panel score-distribution">${panelHead('Distribuição da saúde', `${clients.length} clientes nesta semana`)}${comparisonBars(statuses)}<div class="list-note"><strong>CSAT das avaliações da semana · ${percentage(result.rate)}</strong><small>${result.good} notas 4 ou 5 em ${result.total} respostas</small></div><div class="list-note"><strong>CSAT de onboarding · ${percentage(onboardingSatisfaction.rate)}</strong><small>${onboardingSatisfaction.good} notas 4 ou 5 · ${onboardingSatisfaction.total} respostas · ${surveys.length} formulários enviados</small></div></section>
     </div>
@@ -171,9 +179,9 @@ function tasksView() {
 }
 
 function taskRow(task, client, inProfile = false) {
-  const status = task.notApplicable ? 'Não se aplica' : task.doneAt ? (task.doneAt > task.due ? 'Concluída com atraso' : 'Concluída') : task.due < Schedule.today ? 'Vencida' : task.due === Schedule.today ? 'Hoje' : 'Programada';
+  const status = task.notApplicable ? 'Não se aplica' : task.doneAt ? (task.doneAt > task.due ? 'Concluída com atraso' : 'Concluída') : task.status === 'correction' ? 'Em correção' : task.due < Schedule.today ? 'Vencida' : task.due === Schedule.today ? 'Hoje' : 'Programada';
   const owner = responsible(task);
-  const tone = status === 'Vencida' ? 'red' : status === 'Concluída' ? 'green' : '';
+  const tone = status === 'Vencida' || status === 'Em correção' ? 'red' : status === 'Concluída' ? 'green' : '';
   return `<li><div class="task-copy"><strong>${escapeHtml(task.title)}</strong><small>${inProfile ? escapeHtml(task.detail || '') : `${profileButton(client, 'cronograma', client.name, 'text-action')} · ${escapeHtml(task.group)}`}</small>${task.note ? `<small>${escapeHtml(task.note)}</small>` : ''}</div>
     <span class="mini-tag ${owner === 'Engrena' ? 'engrena' : owner === 'Oficina' ? 'office' : 'neutral'}">${escapeHtml(owner === 'Pendente' ? 'A verificar' : owner)}</span>
     <span class="task-status ${tone}"><time datetime="${escapeHtml(task.due)}">${shortDate(task.due)}</time><small>${status}</small></span>
@@ -193,9 +201,9 @@ function scheduleView(client) {
   const finished = all.filter(task => task.phase === 'onboarding').every(task => task.doneAt || task.notApplicable);
   const newCycle = plan.phase === 'post' && plan.done === plan.total;
   return `<div class="schedule-intro panel panel-pad"><div><h2>${phaseTitle}</h2>
-    <p>${escapeHtml(plan.stage)} · ${plan.done} de ${plan.total} tarefas</p>${delayBadges(plan.overdue)}</div>
+    <p>${escapeHtml(plan.stage)} · ${plan.done} de ${plan.total} tarefas</p>${delayBadges(flaggedTasks(plan))}</div>
     <div class="schedule-summary">${plan.next ? `<p><strong>Próxima</strong> ${escapeHtml(plan.next.title)} · ${shortDate(plan.next.due)}</p>` : ''}
-    ${plan.overdue[0] ? `<p class="urgent-text"><strong>Vencida</strong> ${escapeHtml(plan.overdue[0].title)} · ${escapeHtml(responsible(plan.overdue[0]))}</p>` : ''}
+    ${plan.overdue[0] ? `<p class="urgent-text"><strong>Vencida</strong> ${escapeHtml(plan.overdue[0].title)} · ${escapeHtml(responsible(plan.overdue[0]))}</p>` : ''}${plan.corrections.length ? `<p class="urgent-text">${plan.corrections.length} em correção</p>` : ''}
     ${plan.phase === 'onboarding' ? `<button class="button" type="button" data-action="onboarding-close" data-value="${escapeHtml(client.id)}"${finished ? '' : ' disabled'}>Concluir onboarding</button>${finished ? '' : '<small>Finalize as tarefas aplicáveis para concluir.</small>'}` : `<small>Implantação concluída em ${date(record.completedAt)} · Ciclo de ${shortDate(record.cycleStart)}</small>${newCycle ? button('cycle-start', 'Iniciar próximo ciclo', client.id, 'button') : ''}`}</div></div>
     ${onboardingInfo(client, record)}
     <div class="schedule-groups">${[...groups].map(([group, items]) => {
